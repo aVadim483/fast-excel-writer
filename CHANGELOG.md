@@ -1,3 +1,7 @@
+## V.6.20.1
+
+* Recognize date masks with explicit locale codes and use the same Excel serial value for cell writing and automatic widths. Existing numeric serials, including fractional values, remain supported.
+
 ## V.6.20.0
 
 * Improve automatic column widths using character metrics for Calibri, Arial, Tahoma and Times New Roman, including bold and italic styles

@@ -1391,12 +1391,15 @@ class StyleManager
             $cellStyle['_num_fmt_id'] = 0;
 
             $numberFormat = $this->numberFormatStandardized($numFormat, $xfId);
-            $numberFormatType = self::determineNumberFormatType($numberFormat, $numFormat);
+            $numberFormatType = self::determineNumberFormatType($numberFormat, $numFormat, $dateWithLocale);
             $cellStyle['_num_fmt_id'] = $this->addElement('numFmts', $numberFormat);
 
             $fullStyle['format']['format-pattern'] = $numFormat;
             $fullStyle['number_format'] = $numberFormat;
             $fullStyle['number_format_type'] = $numberFormatType;
+            if ($dateWithLocale) {
+                $fullStyle['date_with_locale'] = true;
+            }
         }
         else {
             $cellStyle['_num_fmt_id'] = 0;
@@ -1515,6 +1518,14 @@ class StyleManager
         return $this->getElements('cellXfs');
     }
 
+    /** @internal */
+    public function getDateStyleWithLocale(int $index): array
+    {
+        $style = $this->findElement('cellXfs', $index)['style'] ?? [];
+
+        return empty($style['date_with_locale']) ? [] : $style;
+    }
+
     /**
      * @return array
      */
@@ -1542,11 +1553,13 @@ class StyleManager
     /**
      * @param string $numFormat
      * @param string|null $format
+     * @param bool|null $dateWithLocale
      *
      * @return string
      */
-    private static function determineNumberFormatType(string $numFormat, ?string $format = null): string
+    private static function determineNumberFormatType(string $numFormat, ?string $format = null, ?bool &$dateWithLocale = null): string
     {
+        $dateWithLocale = false;
         if ($format === '@URL') {
             return 'n_shared_string';
         }
@@ -1558,6 +1571,36 @@ class StyleManager
         }
         if ($numFormat === '0') {
             return 'n_numeric';
+        }
+        if (strpos($numFormat, '[$-') !== false) {
+            $hasLocale = false;
+            $code = preg_replace_callback('/"[^"]*"|\\\\.|[_*].|\[([^\]]*)\]/s', static function (array $token) use (&$hasLocale): string {
+                $directive = $token[1] ?? '';
+                if (preg_match('/^\$-[0-9a-f]+$/iD', $directive)) {
+                    $hasLocale = true;
+                }
+                elseif ($directive !== '' && $directive[0] === '$') {
+                    return '$';
+                }
+                elseif (preg_match('/^([hms])\1?$/iD', $directive)) {
+                    return $directive;
+                }
+                return ' ';
+            }, $numFormat);
+
+            if ($hasLocale) {
+                if (strpbrk($code, '$%') === false) {
+                    if (preg_match('/[hs]|AM\/PM|A\/P/i', $code)) {
+                        $dateWithLocale = true;
+                        return 'n_datetime';
+                    }
+                    if (preg_match('/[dmy]/i', $code)) {
+                        $dateWithLocale = true;
+                        return 'n_date';
+                    }
+                }
+                return 'n_numeric';
+            }
         }
         if (preg_match('/\$(?![^"]*+")/', $numFormat)) {
             return 'n_numeric';
@@ -1680,8 +1723,9 @@ class StyleManager
 
         if (!isset($this->formatDefines[$format])) {
             $numberFormat = $this->numberFormatStandardized($format);
-            $numberFormatType = self::determineNumberFormatType($numberFormat);
-            $cellStyleIdx = $this->addCellStyle($numberFormat, null);
+            $numberFormatType = self::determineNumberFormatType($numberFormat, null, $dateWithLocale);
+            // addCellStyle() standardizes the format before registering it.
+            $cellStyleIdx = $this->addCellStyle($dateWithLocale ? $format : $numberFormat, null);
 
             $this->formatDefines[$format] = [
                 'number_format' => $numberFormat, //contains excel format like 'YYYY-MM-DD HH:MM:SS'

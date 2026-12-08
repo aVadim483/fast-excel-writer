@@ -1516,7 +1516,7 @@ class Writer
             $sharedStrIndex = $this->excel->addSharedString($value->outXml(), true);
             $file->write('<c ' . $attr . ' t="s"><v>' . $sharedStrIndex . '</v></c>');
         }
-        elseif (!is_scalar($value)) { //objects, array, empty; null is not scalar
+        elseif (!is_scalar($value) && !($value instanceof \DateTimeInterface && ($numFormatType === 'n_date' || $numFormatType === 'n_datetime'))) {
             $file->write('<c ' . $attr . '/>');
         }
         elseif ($numFormatType === 'n_shared_string') {
@@ -1530,16 +1530,32 @@ class Writer
         }
         else {
             if ($numFormatType === 'n_date' || $numFormatType === 'n_datetime') {
+                $dateWithLocale = $cellStyleIdx && isset($this->excel)
+                    && $this->excel->styleManager->getDateStyleWithLocale($cellStyleIdx) !== [];
                 $prepared = $this->preparedDateTime;
                 if ($prepared !== null && $prepared[0] === $rowNumber && $prepared[1] === $colNumber
-                    && $prepared[2]->sourceValue === $value && $prepared[2]->timezone === date_default_timezone_get()) {
+                    && ($prepared[2]->sourceValue === $value || ($value instanceof \DateTime && $prepared[2]->sourceValue == $value))
+                    && $prepared[2]->dateWithLocale === $dateWithLocale
+                    && $prepared[2]->timezone === date_default_timezone_get()) {
                     $dateValue = $prepared[2]->serial;
                 }
                 else {
-                    $dateValue = self::convertDateTime($value);
+                    $dateValue = PreparedDateTime::convert($value, $dateWithLocale);
                 }
                 if ($dateValue === false) {
+                    if ($dateWithLocale && is_string($value)) {
+                        $file->write('<c ' . $attr . ' t="inlineStr"><is><t xml:space="preserve">' . self::xmlEscapedString($value) . '</t></is></c>');
+                        return;
+                    }
                     $numFormatType = 'n_auto';
+                    if ($value instanceof \DateTimeInterface) {
+                        $value = $value->getTimestamp();
+                    }
+                }
+                elseif ($dateWithLocale) {
+                    // Retain time fractions and the original precision of numeric strings.
+                    $numFormatType = 'n_numeric';
+                    $value = is_numeric($value) ? $value : $dateValue;
                 }
                 else {
                     $value = $dateValue;

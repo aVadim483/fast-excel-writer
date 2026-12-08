@@ -2097,6 +2097,12 @@ class Sheet implements InterfaceSheetWriter
                     if (isset($cellsOptions[$colIdx]['_xf_id'])) {
                         $cellStyleIdx = $cellsOptions[$colIdx]['_xf_id'];
                         $numberFormatType = $cellsOptions[$colIdx]['number_format_type'] ?? 'n_auto';
+                        $resultStyle = $this->excel->styleManager->getDateStyleWithLocale($cellStyleIdx);
+                        $cellStyle = [];
+                        if ($resultStyle) {
+                            $numberFormatType = $resultStyle['number_format_type'];
+                            $cellStyle = StyleManager::mergeStyles([$baseStyle, $resultStyle, $cellsOptions[$colIdx]]);
+                        }
                     }
                     else {
                         // Define cell style index and number format
@@ -2129,6 +2135,9 @@ class Sheet implements InterfaceSheetWriter
 
                         if (isset($cellStyle['hyperlink'])) {
                             if (!empty($cellStyle['hyperlink'])) {
+                                if ($cellValue instanceof \DateTimeInterface) {
+                                    $cellValue = $cellValue->getTimestamp();
+                                }
                                 if (is_string($cellStyle['hyperlink'])) {
                                     $link = $cellStyle['hyperlink'];
                                 }
@@ -2166,23 +2175,19 @@ class Sheet implements InterfaceSheetWriter
                             $cellStyleIdx = $this->_styleCache[$styleHash]['style_idx'];
                         }
 
-                        $numberFormat = $resultStyle['number_format'];
                         $numberFormatType = $resultStyle['number_format_type'];
+                    }
 
-                        if (!empty($cellStyle['options']['width-auto']) && !($cellValue && is_string($cellValue) && $cellValue[0] === '=')) {
-                            if ($numberFormatType === 'n_date' || $numberFormatType === 'n_datetime') {
-                                $preparedDateTime = $this->_columnWidth($colIdx, $cellValue, $numberFormat, $resultStyle ?? [], !empty($cellStyle['format']['format-text-wrap']));
-                            }
-                            else {
-                                $this->_columnWidth($colIdx, $cellValue, $numberFormat, $resultStyle ?? [], !empty($cellStyle['format']['format-text-wrap']));
-                            }
-                        }
-
+                    if ($cellValue instanceof \DateTimeInterface && empty($resultStyle['date_with_locale'])) {
+                        $cellValue = $cellValue->getTimestamp();
+                    }
+                    if (!empty($cellStyle['options']['width-auto']) && !($cellValue && is_string($cellValue) && $cellValue[0] === '=')) {
+                        $preparedDateTime = $this->_columnWidth($colIdx, $cellValue, $resultStyle['number_format'], $resultStyle, !empty($cellStyle['format']['format-text-wrap']));
+                    }
+                    if ($cellValue !== null || $cellStyleIdx !== 0 || $numberFormatType !== 'n_auto') {
                         if (!$writer) {
                             $writer = $this->excel->getWriter();
                         }
-                    }
-                    if ($cellValue !== null || $cellStyleIdx !== 0 || $numberFormatType !== 'n_auto') {
                         if (isset($preparedDateTime) && $preparedDateTime instanceof PreparedDateTime) {
                             $writer->_writePreparedDateCell($this->fileWriter, $rowIdx + 1, $colIdx + 1, $cellValue,
                                 $numberFormatType, $cellStyleIdx, $preparedDateTime);
@@ -2286,11 +2291,15 @@ class Sheet implements InterfaceSheetWriter
                         && ($value === '0' || $value[0] !== '0' || (isset($value[1]) && $value[1] === '.')));
                 }
                 elseif ($type === 'n_date' || $type === 'n_datetime') {
-                    $preparedDateTime = new PreparedDateTime($value);
+                    $dateWithLocale = !empty($style['date_with_locale']);
+                    $preparedDateTime = new PreparedDateTime($value, $dateWithLocale);
                     $converted = $preparedDateTime->serial;
                     if ($converted !== false) {
-                        $value = $type === 'n_date' ? (int)$converted : $converted;
+                        $value = $type === 'n_date' && !$dateWithLocale ? (int)$converted : $converted;
                         $numeric = true;
+                    }
+                    elseif ($value instanceof \DateTimeInterface) {
+                        $value = $value->getTimestamp();
                     }
                 }
                 if ($type === 'n_auto' && is_string($value) && (strpos($value, '\\=') === 0 || strpos($value, '\\\\=') === 0)) {
@@ -3398,7 +3407,7 @@ class Sheet implements InterfaceSheetWriter
                 $this->cells['values'][$rowIdx][$colIdx] = $value;
             }
             elseif ($value instanceof \DateTimeInterface) {
-                $this->cells['values'][$rowIdx][$colIdx] = $value->getTimestamp();
+                $this->cells['values'][$rowIdx][$colIdx] = clone $value;
                 if (!is_array($styles)) {
                     $styles = ['format' => '@datetime'];
                 }

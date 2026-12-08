@@ -62,7 +62,7 @@ final class AutoWidthDateTest extends TestCase
         return $file;
     }
 
-    protected function saveCells(Excel $excel): array
+    protected function saveCells(Excel $excel, ?array &$widths = null): array
     {
         $file = $this->tempFile();
         $excel->save($file);
@@ -71,6 +71,12 @@ final class AutoWidthDateTest extends TestCase
         $zip->open($file);
         $xml = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
         $zip->close();
+        $widths = [];
+        foreach ($xml->cols->col ?? [] as $col) {
+            for ($index = (int)$col['min']; $index <= (int)$col['max']; ++$index) {
+                $widths[$index] = (float)$col['width'];
+            }
+        }
         $cells = [];
         foreach ($xml->sheetData->row as $row) {
             foreach ($row->c as $cell) {
@@ -125,6 +131,50 @@ final class AutoWidthDateTest extends TestCase
         $this->assertFalse($writer->hasPreparedDate());
     }
 
+    public function testExplicitLocaleDatesUseTheSameSerialForWidthAndWriting(): void
+    {
+        $mask = '[$-419]dddd, d mmmm yyyy';
+        $unlocalizedMask = 'dddd, d mmmm yyyy';
+        $excel = Excel::create([], ['locale' => 'en', 'writer_class' => AutoWidthDateWriter::class]);
+        $seen = [];
+        $excel->setAutoWidthFormatter(function ($value, $format, $type, $locale) use (&$seen) {
+            $this->assertTrue(is_int($value) || is_float($value));
+            $seen[] = [(float)$value, $format, $type, $locale];
+            return null;
+        });
+        $dateStyle = ['format' => $mask];
+        $styleId = $excel->styleManager->defineFormatType($mask)['default_style_idx'];
+        $sheet = $excel->sheet()->setColWidthAuto('A:C')->setColWidthAuto('E:F');
+        $sheet->writeRow(['2024-01-01', 45292, ['=DATE(2024,1,1)', 45292], '2024-01-01', '2024-01-01', '2024-01-01'], $dateStyle, [
+            'E' => ['format' => $unlocalizedMask],
+            'F' => ['_xf_id' => $styleId],
+        ]);
+
+        $cells = $this->saveCells($excel, $widths);
+        $expectedMask = $excel->styleManager->defineFormatType($mask)['number_format'];
+        $expectedUnlocalizedMask = $excel->styleManager->defineFormatType($unlocalizedMask)['number_format'];
+        $localizedCall = [45292.0, $expectedMask, 'n_date', 'en'];
+        $this->assertSame([
+            $localizedCall, $localizedCall, $localizedCall, [45292.0, $expectedUnlocalizedMask, 'n_date', 'en'], $localizedCall,
+        ], $seen);
+        $this->assertSame($widths[1], $widths[2]);
+        $this->assertSame($widths[1], $widths[3]);
+        $this->assertSame($widths[1], $widths[6]);
+        $this->assertNotSame($widths[1], $widths[5]);
+        $this->assertArrayNotHasKey(4, $widths);
+        foreach (['A1', 'B1', 'C1', 'D1', 'E1', 'F1'] as $address) {
+            $this->assertSame('45292', (string)$cells[$address]->v, $address);
+        }
+        $this->assertSame((string)$cells['D1']['t'], (string)$cells['A1']['t']);
+        $this->assertSame((string)$cells['D1']['s'], (string)$cells['A1']['s']);
+        $this->assertSame($styleId, (int)$cells['F1']['s']);
+        $writer = $excel->getWriter();
+        $this->assertSame('2024-01-01', $writer->seenValues[0]);
+        $this->assertSame(45292, $writer->seenValues[1]);
+        $this->assertSame([1, 2, 5, 6], array_column($writer->preparedCells, 1));
+        $this->assertFalse($writer->hasPreparedDate());
+    }
+
     public function testCallbackTimezoneChangesRetainTheirSerializationEffect(): void
     {
         $timezone = date_default_timezone_get();
@@ -161,6 +211,22 @@ final class AutoWidthDateTest extends TestCase
         $this->assertSame(['2024-01-01'], $writer->seenValues);
         $this->assertEqualsWithDelta(Writer::convertDateTime($writer->replacement), (float)(string)$cells['A1']->v, 1e-9);
         $this->assertFalse($writer->hasPreparedDate());
+    }
+
+    public function testChangedMutableDateIsRecomputedForAnExplicitLocale(): void
+    {
+        $excel = Excel::create();
+        $writer = $excel->getWriter();
+        $styleId = $excel->styleManager->defineFormatType('[$-409]yyyy-mm-dd')['default_style_idx'];
+        $value = new DateTime('2024-01-01 12:00:00');
+        $prepared = new PreparedDateTime($value, true);
+        $value->modify('+1 day');
+        $path = $this->tempFile();
+        $file = new FileWriter($path);
+        $writer->_writePreparedDateCell($file, 1, 1, $value, 'n_date', $styleId, $prepared);
+        $file->close();
+        $cell = simplexml_load_string(file_get_contents($path));
+        $this->assertSame('45293.5', (string)$cell->v);
     }
 
     public function testPreparedDatesAreReusedAndReleasedAfterSuccessAndFailure(): void

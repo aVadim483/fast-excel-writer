@@ -228,9 +228,17 @@ Once a column reaches Excel's width limit of 255, further measurements are skipp
 
 Content pixels are converted to Excel units using the maximum digit width of the workbook base font, with cell padding added once. The regression fixture `tests/auto-width-excel.json` contains 41 AutoFit cases from Excel 16.0, with actual saved XML widths. Its acceptance tolerance is the larger of 1.15 width units and 5%; it covers these fixtures, not every font, size or writing system. See Microsoft's [column width definition](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.column) and [number format guidelines](https://support.microsoft.com/en-us/excel/review-guidelines-for-customizing-a-number-format).
 
+Date masks with an explicit locale code, such as `[$-419]dddd, d mmmm yyyy`, accept date strings and Excel serial values. Integers, decimals and numeric strings are treated as Excel serials for these masks. The locale marker remains in the XLSX format and takes precedence over the workbook locale for automatic width measurement when the formatter supports that locale.
+
+```php
+$style = ['format' => '[$-419]dddd, d mmmm yyyy'];
+$sheet->writeCell('2024-01-01', $style);
+$sheet->writeCell(45292, $style); // The same date as an Excel serial number
+```
+
 Date conversion is shared between automatic width measurement and XML writing for the current cell. Custom writers still receive the original value. If the timezone or the value passed by a custom writer changes before serialization, the date is converted again.
 
-The last formatted date is reused when its serial value, format mask and effective locale are unchanged. Date-only cells use the already truncated day value; time fractions remain significant for date/time formats. Formatter callbacks still run for every applicable cell. Only one result is retained, with limits of 4 KiB for the mask and text and 256 bytes for the locale.
+The last formatted date is reused when its serial value, format mask and effective locale are unchanged. Date-only masks without an explicit locale use the truncated day value. Date/time masks and date masks with an explicit locale retain the time fraction. Formatter callbacks still run for every applicable cell. Only one result is retained, with limits of 4 KiB for the mask and text and 256 bytes for the locale.
 
 On 64-bit PHP, calendar formatting converts Excel days directly through UTC timestamps. On 32-bit PHP, the full calendar range is preserved by a DateTime fallback that reuses an immutable UTC epoch within each formatter. Both paths remain independent of changes to the default PHP timezone.
 

@@ -255,6 +255,108 @@ final class ExcelCompatibilityTest extends TestCase
         $this->assertStringContainsString('<v>61</v>', $xml);
     }
 
+    public function testDateFormatClassificationWithExplicitLocale(): void
+    {
+        $styles = Excel::create()->styleManager;
+        $cases = [
+            '[$-419]dddd, d mmmm yyyy' => ['n_date', true],
+            '[$-409]yyyy-mm-dd' => ['n_date', true],
+            '[$-409]yyyy-mm-dd hh:mm:ss' => ['n_datetime', true],
+            '[Red][>=0][$-40C]hh:mm:ss.000' => ['n_datetime', true],
+            '[$-409][h]:mm' => ['n_datetime', true],
+            '[$USD-409]0.00' => ['n_numeric', false],
+            '[$-409]0.00' => ['n_numeric', false],
+            '"[$-419]"0.00' => ['n_numeric', false],
+            '\[\$-419\]0.00' => ['n_numeric', false],
+            '"[$-419]"yyyy-mm-dd' => ['n_date', false],
+        ];
+        foreach ($cases as $mask => [$type, $withLocale]) {
+            $style = [];
+            $index = $styles->addCellStyle($mask, null, $style);
+            $defined = $styles->defineFormatType($mask);
+            $this->assertSame($type, $style['number_format_type'], $mask);
+            $this->assertSame($type, $defined['number_format_type'], $mask);
+            $this->assertSame($style['number_format'], $defined['number_format'], $mask);
+            $this->assertSame($withLocale, $styles->getDateStyleWithLocale($index) !== [], $mask);
+        }
+    }
+
+    public function testDatesWithExplicitLocaleKeepTheirExcelSerialValues(): void
+    {
+        $dateMask = '[$-419]dddd, d mmmm yyyy';
+        $dateTimeMask = '[$-409]yyyy-mm-dd hh:mm:ss';
+        $currencyMask = '[$USD-409]0.00';
+        $timezone = date_default_timezone_get();
+        try {
+            date_default_timezone_set('UTC');
+            $excel = Excel::create(['Dates']);
+            $sheet = $excel->sheet()->setColDataStyle('A:C', ['format' => $dateMask]);
+            foreach (['2024-01-01', 45292, '45292'] as $value) {
+                $sheet->writeCell($value, ['format' => $dateMask]);
+            }
+            $sheet->nextRow();
+            $dateTime = new DateTime('2024-01-01 12:00:00');
+            $sheet->writeRow([0, 60, 45292.5, '2024-01-01 12:00:00', 'invalid date', '', null, $dateTime], null, [
+                'D' => ['format' => $dateTimeMask],
+                'E' => ['format' => $dateTimeMask],
+                'F' => ['format' => $dateTimeMask],
+                'G' => ['format' => $dateTimeMask],
+                'H' => ['format' => $dateTimeMask],
+            ]);
+            $dateTime->modify('+1 day');
+            $sheet->writeRow([['=DATE(2024,1,1)', 45292], ['=DATE(2024,1,1)', null], '45292.123456789', 1704067200, 1704067200, 12.5], null, [
+                'D' => ['format' => '@date'],
+                'E' => ['format' => '@datetime'],
+                'F' => ['format' => $currencyMask],
+            ]);
+            $path = sys_get_temp_dir() . '/few-explicit-date-locale-' . bin2hex(random_bytes(6)) . '.xlsx';
+            $this->saveCheckRead($excel, $path);
+        }
+        finally {
+            date_default_timezone_set($timezone);
+        }
+
+        $sheetXml = simplexml_load_string($this->readXml($path, 'xl/worksheets/sheet1.xml'));
+        $stylesXml = simplexml_load_string($this->readXml($path, 'xl/styles.xml'));
+        $cells = [];
+        foreach ($sheetXml->sheetData->row as $row) {
+            foreach ($row->c as $cell) {
+                $cells[(string)$cell['r']] = $cell;
+            }
+        }
+        $formats = [];
+        foreach ($stylesXml->numFmts->numFmt as $format) {
+            $formats[(int)$format['numFmtId']] = (string)$format['formatCode'];
+        }
+        $values = [
+            'A1' => '45292', 'B1' => '45292', 'C1' => '45292',
+            'A2' => '0', 'B2' => '60', 'C2' => '45292.5', 'D2' => '45292.5', 'H2' => '45292.5',
+            'A3' => '45292', 'C3' => '45292.123456789', 'D3' => '45292', 'E3' => '45292', 'F3' => '12.5',
+        ];
+        foreach ($values as $address => $expected) {
+            $cell = $cells[$address];
+            $this->assertContains((string)$cell['t'], ['', 'n'], $address);
+            $this->assertSame($expected, (string)$cell->v, $address);
+        }
+        $expectedMasks = [
+            'A1' => $dateMask, 'A2' => $dateMask, 'A3' => $dateMask, 'B3' => $dateMask,
+            'D2' => $dateTimeMask, 'H2' => $dateTimeMask, 'F3' => $currencyMask,
+        ];
+        foreach ($expectedMasks as $address => $mask) {
+            $index = (int)$cells[$address]['s'];
+            $formatId = (int)$stylesXml->cellXfs->xf[$index]['numFmtId'];
+            $this->assertSame($excel->styleManager->defineFormatType($mask)['number_format'], $formats[$formatId], $address);
+        }
+        $this->assertSame('inlineStr', (string)$cells['E2']['t']);
+        $this->assertSame('invalid date', (string)$cells['E2']->is->t);
+        $this->assertSame('inlineStr', (string)$cells['F2']['t']);
+        $this->assertSame('', (string)$cells['F2']->is->t);
+        $this->assertCount(0, $cells['G2']->children());
+        $this->assertSame('DATE(2024,1,1)', (string)$cells['A3']->f);
+        $this->assertSame('DATE(2024,1,1)', (string)$cells['B3']->f);
+        $this->assertCount(0, $cells['B3']->v);
+    }
+
 
     /**
      * A numeric string longer than 15 significant digits (an ID, a barcode) must stay a text,

@@ -145,7 +145,7 @@ return [
         'FEIL.TYPE' => 'ERROR.TYPE', //Returnerer et tall som svarer til en feiltype
         'INFO' => 'INFO', //Returnerer informasjon om gjeldende operativmiljø
         'ERTOM' => 'ISBLANK', //Returnerer SANN hvis verdien er tom
-        'ERFEIL' => 'ISERR', //Returnerer SANN hvis verdien er en hvilken som helst annen feilverdi enn #I/T
+        'ERF' => 'ISERR', //Returnerer SANN hvis verdien er en hvilken som helst annen feilverdi enn #I/T
         'ERFEIL' => 'ISERROR', //Returnerer SANN hvis verdien er en hvilken som helst feilverdi
         'ERPARTALL' => 'ISEVEN', //Returnerer SANN hvis tallet er et partall
         'ERLOGISK' => 'ISLOGICAL', //Returnerer SANN hvis verdien er en logisk verdi

@@ -343,7 +343,7 @@ return [
         'LUNGHEZZA' => 'LEN', //Restituisce il numero di caratteri di una stringa di testo
         'LUNB' => 'LENB', //Restituisce il numero di caratteri di una stringa di testo
         'MINUSC' => 'LOWER', //Converte il testo in lettere minuscole
-        'MEDIA' => 'MID', //Restituisce un numero specifico di caratteri di una stringa di testo a partire dalla posizione specificata
+        'STRINGA.ESTRAI' => 'MID', //Restituisce un numero specifico di caratteri di una stringa di testo a partire dalla posizione specificata
         'MEDIA.B' => 'MIDB', //Restituisce un numero specifico di caratteri di una stringa di testo a partire dalla posizione specificata
         'FURIGANA' => 'PHONETIC', //Estrae i caratteri fonetici (furigana) da una stringa di testo.
         'MAIUSC.INIZ' => 'PROPER', //Converte in maiuscolo la prima lettera di ogni parola di un valore di testo

@@ -45,10 +45,10 @@ class Writer
     /** @var int|string|null */
     protected $bufferLimit = null;
 
-    /** @var FileWriter[] */
+    /** @var array<array-key, FileWriter|null> */
     protected array $buffers = [];
 
-    /** @var Excel Parent Excel object*/
+    /** @var Excel|null Parent Excel object */
     protected $excel;
 
     /** @var array */
@@ -448,7 +448,7 @@ class Writer
             if (!$overWrite) {
                 ExceptionFile::throwNew('File "%s" already exists', $fileName);
             }
-            if ($overWrite && is_writable($fileName)) {
+            if (is_writable($fileName)) {
                 @unlink($fileName); //if the zip already exists, remove it
             }
             else {
@@ -1026,15 +1026,15 @@ class Writer
 
             $fileWriter->startElement('xdr:from');
             $fileWriter->writeElement('xdr:col', $tl['colRow']['colIndex']);
-            $fileWriter->writeElement('xdr:colOff', Excel::pixelsToEMU($tl['xOffset']));
+            $fileWriter->writeElement('xdr:colOff', (string)Excel::pixelsToEMU($tl['xOffset']));
             $fileWriter->writeElement('xdr:row', $tl['colRow']['rowIndex']);
-            $fileWriter->writeElement('xdr:rowOff', Excel::pixelsToEMU($tl['yOffset']));
+            $fileWriter->writeElement('xdr:rowOff', (string)Excel::pixelsToEMU($tl['yOffset']));
             $fileWriter->endElement();
             $fileWriter->startElement('xdr:to');
             $fileWriter->writeElement('xdr:col', $br['colRow']['colIndex']);
-            $fileWriter->writeElement('xdr:colOff', Excel::pixelsToEMU($br['xOffset']));
+            $fileWriter->writeElement('xdr:colOff', (string)Excel::pixelsToEMU($br['xOffset']));
             $fileWriter->writeElement('xdr:row', $br['colRow']['rowIndex']);
-            $fileWriter->writeElement('xdr:rowOff', Excel::pixelsToEMU($br['yOffset']));
+            $fileWriter->writeElement('xdr:rowOff', (string)Excel::pixelsToEMU($br['yOffset']));
             $fileWriter->endElement();
 
             $fileWriter->startElement('xdr:graphicFrame');
@@ -2262,19 +2262,17 @@ class Writer
         $mdays = [31, ($leap ? 29 : 28), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
         # Some boundary checks
-        if ($year !== 0 || $month !== 0 || $day !== 0) {
-            if ($year < $epoch || $year > 9999) {
-                // wrong year
-                return false;
-            }
-            if ($month < 1 || $month > 12) {
-                // wrong month
-                return false;
-            }
-            if ($day < 1 || $day > $mdays[$month - 1]) {
-                // wrong day
-                return false;
-            }
+        if ($year < $epoch || $year > 9999) {
+            // wrong year
+            return false;
+        }
+        if ($month < 1 || $month > 12) {
+            // wrong month
+            return false;
+        }
+        if ($day < 1 || $day > $mdays[$month - 1]) {
+            // wrong day
+            return false;
         }
 
         # Accumulate the number of days since the epoch.

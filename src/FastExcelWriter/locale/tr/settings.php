@@ -99,8 +99,8 @@ return [
         'KUPONGÜNSKT' => 'COUPNCD', //Alış tarihinden bir sonraki kupon tarihini verir.
         'KUPONSAYI' => 'COUPNUM', //Alış tarihiyle vade tarihi arasında ödenecek kuponların sayısını verir.
         'KUPONGÜNÖKT' => 'COUPPCD', //Alış tarihinden bir önceki kupon tarihini verir.
-        'AİÇVERİMORANI' => 'CUMIPMT', //İki dönem arasında ödenen kümülatif faizi verir.
-        'ANA_PARA_ÖDEMESİ' => 'CUMPRINC', //İki dönem arasında bir borç üzerine ödenen birikimli temeli verir.
+        'TOPÖDENENFAİZ' => 'CUMIPMT', //İki dönem arasında ödenen kümülatif faizi verir.
+        'TOPANAPARA' => 'CUMPRINC', //İki dönem arasında bir borç üzerine ödenen birikimli temeli verir.
         'AZALANBAKİYE' => 'DB', //Bir malın belirtilen bir süre içindeki yıpranmasını, sabit azalan bakiye yöntemini kullanarak verir.
         'ÇİFTAZALANBAKİYE' => 'DDB', //Bir malın belirtilen bir süre içindeki yıpranmasını, çift azalan bakiye yöntemi ya da sizin belirttiğiniz başka bir yöntemi kullanarak verir.
         'İNDİRİM' => 'DISC', //Bir tahvilin indirim oranını verir.
@@ -108,7 +108,7 @@ return [
         'LİRAKES' => 'DOLLARFR', //Ondalık sayı olarak tanımlanmış lira fiyatını, kesir olarak tanımlanmış lira fiyatına dönüştürür.
         'SÜRE' => 'DURATION', //Belli aralıklarla faiz ödemesi yapan bir tahvilin yıllık süresini verir.
         'ETKİN' => 'EFFECT', //Efektif yıllık faiz oranını verir.
-        'ANBD' => 'FV', //Bir yatırımın gelecekteki değerini verir.
+        'GD' => 'FV', //Bir yatırımın gelecekteki değerini verir.
         'GDPROGRAM' => 'FVSCHEDULE', //Bir seri birleşik faiz oranı uyguladıktan sonra, bir başlangıçtaki anaparanın gelecekteki değerini verir.
         'FAİZORANI' => 'INTRATE', //Tam olarak yatırım yapılmış bir tahvilin faiz oranını verir.
         'FAİZTUTARI' => 'IPMT', //Bir yatırımın verilen bir süre için faiz ödemesini verir.
@@ -352,8 +352,8 @@ return [
         'YİNELE' => 'REPT', //Metni belirtilen sayıda yineler.
         'SAĞ' => 'RIGHT', //Bir metin değerinden en sağdaki karakterleri verir.
         'SAĞB' => 'RIGHTB', //Bir metin değerinden en sağdaki karakterleri verir.
-        'BUL' => 'SEARCH', //Bir metin değerini, bir başkasının içinde bulur (büyük küçük harf duyarlı değildir).
-        'BULB' => 'SEARCHB', //Bir metin değerini, bir başkasının içinde bulur (büyük küçük harf duyarlı değildir).
+        'MBUL' => 'SEARCH', //Bir metin değerini, bir başkasının içinde bulur (büyük küçük harf duyarlı değildir).
+        'ARAB' => 'SEARCHB', //Bir metin değerini, bir başkasının içinde bulur (büyük küçük harf duyarlı değildir).
         'YERİNEKOY' => 'SUBSTITUTE', //Bir metin dizesinde, eski metnin yerine yeni metin koyar.
         'M' => 'T', //Bağımsız değerlerini metne dönüştürür.
         'METNEÇEVİR' => 'TEXT', //Bir sayıyı biçimlendirir ve metne dönüştürür.

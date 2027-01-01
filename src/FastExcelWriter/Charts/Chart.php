@@ -139,13 +139,6 @@ class Chart
     private ?Axis $yAxis;
 
     /**
-     * Chart Axis Y2 as
-     *
-     * @var Axis|null
-     */
-    private ?Axis $yAxis2;
-
-    /**
      * Chart Major Gridlines as
      *
      * @var GridLines|null
@@ -206,8 +199,6 @@ class Chart
      */
     private int $bottomRightYOffset = 10;
     
-    private int $_seriesIndex;
-
 
     /**
      * Chart constructor
@@ -253,7 +244,7 @@ class Chart
      * @param Title|string|null $title
      * @param DataSeries|PlotArea|array|null $dataSource
      *
-     * @return $this
+     * @return static
      */
     public static function make(string $chartType, $title = null, $dataSource = null): Chart
     {

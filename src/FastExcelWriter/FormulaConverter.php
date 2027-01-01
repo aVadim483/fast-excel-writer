@@ -227,7 +227,7 @@ class FormulaConverter
             if (empty($this->functionNames)) {
                 $this->functionNames = [[], []];
                 foreach ($this->localFunctions as $name => $nameEn) {
-                    $this->functionNames[0][] = '/' . preg_quote($name, '/') . '\s*\(/ui';
+                    $this->functionNames[0][] = '/(?<![\p{L}\p{N}_.])' . preg_quote($name, '/') . '\s*\(/ui';
                     $this->functionNames[1][] = $nameEn . '(';
                     if ($nameEn === 'FALSE' || $nameEn === 'TRUE') {
                         $this->functionNames[0][] = '/([\(;,])\s*' . preg_quote($name, '/') . '\s*([\);,])/ui';

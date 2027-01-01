@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Correct localized Excel function names in Italian, Norwegian and Turkish. Match whole function names to avoid translating suffixes.
+* Apply axis orientation to chart output and allow chart category values to be retrieved as labels.
+* Handle numeric column strings and row ranges in setRowDataStyleArray().
 * Reject out-of-bounds worksheet writes with ExceptionAddress, including rows that exceed the space remaining after an offset.
 * Limit the combined text of rich text runs to 32,767 characters for XML output and automatic widths.
 * Preserve unspecified font and fill properties in conditional formatting.

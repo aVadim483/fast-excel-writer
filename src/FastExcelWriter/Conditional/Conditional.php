@@ -654,7 +654,7 @@ class Conditional
      */
     public function setDxfId(int $dxfId): Conditional
     {
-        $this->dxfId = $dxfId;
+        $this->dxfId = (string)$dxfId;
 
         return $this;
     }

@@ -142,10 +142,6 @@ class Legend
      */
     public function setOverlay(bool $overlay = false): bool
     {
-        if (!is_bool($overlay)) {
-            return false;
-        }
-
         $this->overlay = $overlay;
 
         return true;

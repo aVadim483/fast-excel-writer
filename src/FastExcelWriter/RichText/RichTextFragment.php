@@ -33,6 +33,7 @@ class RichTextFragment
         }
     }
 
+    /** @return $this */
     protected function setProp(string $key, $value): RichTextFragment
     {
         $this->prop[$key] = $value;

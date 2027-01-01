@@ -101,7 +101,7 @@ class ChartWriter extends FileWriter
      *
      * @return void
      */
-    private function writeTitle(?title $title, bool $withLayout)
+    private function writeTitle(?Title $title, bool $withLayout)
     {
         if ($title) {
             $this->startElement('c:title');
@@ -384,7 +384,7 @@ class ChartWriter extends FileWriter
      * @param string $chartType Type of plot for data series
      * @param boolean &$catIsMultiLevelSeries Is category a multi-series category
      * @param  boolean &$valIsMultiLevelSeries Is value set a multi-series set
-     * @param  string &$plotGroupingType Type of grouping for multi-series values
+     * @param  string|null &$plotGroupingType Type of grouping for multi-series values
      */
     private function writePlotGroup(DataSeries $dataSeries, string $chartType, bool &$catIsMultiLevelSeries, &$valIsMultiLevelSeries, &$plotGroupingType)
     {
@@ -674,7 +674,7 @@ class ChartWriter extends FileWriter
             $this->startElement('c:pt');
             $this->writeAttribute('idx', $plotSeriesKey);
             $this->startElement('c:v');
-            $this->writeRawData(1);
+            $this->writeRawData('1');
             $this->endElement();
             $this->endElement();
         }

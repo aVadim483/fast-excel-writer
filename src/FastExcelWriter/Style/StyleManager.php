@@ -397,7 +397,7 @@ class StyleManager
         if (!empty($border) && $border !== 'none') {
             $border = self::borderOptions($border);
             if (!empty($border['border-left-style']) && $border['border-left-style'] !== 'none' && $border['border-left-color']) {
-                $style = is_int($border['border-left-style']) ? self::_borderStyleName($border['border-left-style']) : $border['border-left-style'];
+                $style = is_int($border['border-left-style']) ? self::_borderStyleName((string)$border['border-left-style']) : $border['border-left-style'];
                 $color = self::normalizeColor($border['border-left-color']);
 
                 $result['val']['left-style'] = $style;
@@ -410,7 +410,7 @@ class StyleManager
             }
 
             if (!empty($border['border-right-style']) && $border['border-right-style'] !== 'none' && $border['border-right-color']) {
-                $style = is_int($border['border-right-style']) ? self::_borderStyleName($border['border-right-style']) : $border['border-right-style'];
+                $style = is_int($border['border-right-style']) ? self::_borderStyleName((string)$border['border-right-style']) : $border['border-right-style'];
                 $color = self::normalizeColor($border['border-right-color']);
 
                 $result['val']['right-style'] = $style;
@@ -423,7 +423,7 @@ class StyleManager
             }
 
             if (!empty($border['border-top-style']) && $border['border-top-style'] !== 'none' && $border['border-top-color']) {
-                $style = is_int($border['border-top-style']) ? self::_borderStyleName($border['border-top-style']) : $border['border-top-style'];
+                $style = is_int($border['border-top-style']) ? self::_borderStyleName((string)$border['border-top-style']) : $border['border-top-style'];
                 $color = self::normalizeColor($border['border-top-color']);
 
                 $result['val']['top-style'] = $style;
@@ -436,7 +436,7 @@ class StyleManager
             }
 
             if (!empty($border['border-bottom-style']) && $border['border-bottom-style'] !== 'none' && $border['border-bottom-color']) {
-                $style = is_int($border['border-bottom-style']) ? self::_borderStyleName($border['border-bottom-style']) : $border['border-bottom-style'];
+                $style = is_int($border['border-bottom-style']) ? self::_borderStyleName((string)$border['border-bottom-style']) : $border['border-bottom-style'];
                 $color = self::normalizeColor($border['border-bottom-color']);
 
                 $result['val']['bottom-style'] = $style;
@@ -610,7 +610,7 @@ class StyleManager
     /**
      * @param $fontName
      *
-     * @return array|null[]
+     * @return array{string, int, int}
      */
     protected static function _getFamilyFont($fontName): array
     {
@@ -726,28 +726,26 @@ class StyleManager
             else {
                 $val = (string)$style;
             }
-            if ($val) {
-                // backward compatibility
-                if (strpos($val, 'bold') !== false) {
-                    $result['val']['style-bold'] = 1;
-                    $result['tag']['style-bold'] = '<b/>';
-                    $result['font']['font-style-bold'] = 1;
-                }
-                if (strpos($val, 'italic') !== false) {
-                    $result['val']['style-italic'] = 1;
-                    $result['tag']['style-italic'] = '<i/>';
-                    $result['font']['font-style-italic'] = 1;
-                }
-                if (strpos($val, 'strike') !== false) {
-                    $result['val']['style-strike'] = 1;
-                    $result['tag']['style-strike'] = '<strike/>';
-                    $result['font']['font-style-strike'] = 1;
-                }
-                if (strpos($val, 'underline') !== false) {
-                    $result['val']['style-underline'] = 1;
-                    $result['tag']['style-underline'] = '<u/>';
-                    $result['font']['font-style-underline'] = 1;
-                }
+            // backward compatibility
+            if (strpos($val, 'bold') !== false) {
+                $result['val']['style-bold'] = 1;
+                $result['tag']['style-bold'] = '<b/>';
+                $result['font']['font-style-bold'] = 1;
+            }
+            if (strpos($val, 'italic') !== false) {
+                $result['val']['style-italic'] = 1;
+                $result['tag']['style-italic'] = '<i/>';
+                $result['font']['font-style-italic'] = 1;
+            }
+            if (strpos($val, 'strike') !== false) {
+                $result['val']['style-strike'] = 1;
+                $result['tag']['style-strike'] = '<strike/>';
+                $result['font']['font-style-strike'] = 1;
+            }
+            if (strpos($val, 'underline') !== false) {
+                $result['val']['style-underline'] = 1;
+                $result['tag']['style-underline'] = '<u/>';
+                $result['font']['font-style-underline'] = 1;
             }
         }
 
@@ -785,7 +783,7 @@ class StyleManager
     }
 
     /**
-     * @param array|Style $style
+     * @param array|Style|string $style
      *
      * @return array
      */
@@ -1557,7 +1555,7 @@ class StyleManager
     /**
      * @param string $numFormat
      * @param string|null $format
-     * @param bool|null $dateWithLocale
+     * @param-out bool $dateWithLocale
      *
      * @return string
      */

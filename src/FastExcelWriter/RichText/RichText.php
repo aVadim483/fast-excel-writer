@@ -66,54 +66,52 @@ class RichText
             $pattern = '~(</?(?:b|bold|i|italic|u|underline|f|font|s|size|c|color|sub|sup|strike|del)(?:=(?:"[^"]*"|\'[^\']*\'|[^>]*))?>)~i';
             $tokens = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
             foreach ($tokens as $token) {
-                if ($token !== '') {
-                    if (preg_match('~^</?(?:b|bold|i|italic|u|underline|f|font|s|size|c|color|sub|sup|strike|del)(?:=.*)?>$~is', $token)) {
-                        $tags = [
-                            'b' => 'b', 'bold' => 'b', 'i' => 'i', 'italic' => 'i',
-                            'u' => 'u', 'underline' => 'u', 'f' => 'f', 'font' => 'f',
-                            's' => 'sz', 'size' => 'sz', 'c' => 'c', 'color' => 'c',
-                            'sub' => 'vertAlign', 'sup' => 'vertAlign',
-                            'strike' => 'strike', 'del' => 'strike',
-                        ];
-                        if (preg_match('~^<(/?)([a-z]+)(?:=(.*))?>$~is', $token, $match)) {
-                            $tag = strtolower($match[2]);
-                            if (!isset($tags[$tag])) {
-                                continue;
-                            }
-                            $key = $tags[$tag];
-                            if ($match[1] === '/') {
-                                $this->prop[$key] = !empty($this->propStacks[$key])
-                                    ? array_pop($this->propStacks[$key]) : null;
+                if (preg_match('~^</?(?:b|bold|i|italic|u|underline|f|font|s|size|c|color|sub|sup|strike|del)(?:=.*)?>$~is', $token)) {
+                    $tags = [
+                        'b' => 'b', 'bold' => 'b', 'i' => 'i', 'italic' => 'i',
+                        'u' => 'u', 'underline' => 'u', 'f' => 'f', 'font' => 'f',
+                        's' => 'sz', 'size' => 'sz', 'c' => 'c', 'color' => 'c',
+                        'sub' => 'vertAlign', 'sup' => 'vertAlign',
+                        'strike' => 'strike', 'del' => 'strike',
+                    ];
+                    if (preg_match('~^<(/?)([a-z]+)(?:=(.*))?>$~is', $token, $match)) {
+                        $tag = strtolower($match[2]);
+                        if (!isset($tags[$tag])) {
+                            continue;
+                        }
+                        $key = $tags[$tag];
+                        if ($match[1] === '/') {
+                            $this->prop[$key] = !empty($this->propStacks[$key])
+                                ? array_pop($this->propStacks[$key]) : null;
+                        }
+                        else {
+                            if (in_array($key, ['f', 'sz', 'c'], true)) {
+                                if (!isset($match[3])) {
+                                    continue;
+                                }
+                                $value = $match[3];
+                                if (strlen($value) >= 2 && ($value[0] === '"' || $value[0] === "'")
+                                    && substr($value, -1) === $value[0]) {
+                                    $value = substr($value, 1, -1);
+                                }
+                                $value = html_entity_decode($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
+                                if ($key === 'c') {
+                                    $value = StyleManager::isNoneColor($value) ? 'none' : StyleManager::normalizeColor($value);
+                                }
                             }
                             else {
-                                if (in_array($key, ['f', 'sz', 'c'], true)) {
-                                    if (!isset($match[3])) {
-                                        continue;
-                                    }
-                                    $value = $match[3];
-                                    if (strlen($value) >= 2 && ($value[0] === '"' || $value[0] === "'")
-                                        && substr($value, -1) === $value[0]) {
-                                        $value = substr($value, 1, -1);
-                                    }
-                                    $value = html_entity_decode($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
-                                    if ($key === 'c') {
-                                        $value = StyleManager::isNoneColor($value) ? 'none' : StyleManager::normalizeColor($value);
-                                    }
+                                $value = $key === 'u' ? 'single' : true;
+                                if ($key === 'vertAlign') {
+                                    $value = $tag === 'sub' ? 'subscript' : 'superscript';
                                 }
-                                else {
-                                    $value = $key === 'u' ? 'single' : true;
-                                    if ($key === 'vertAlign') {
-                                        $value = $tag === 'sub' ? 'subscript' : 'superscript';
-                                    }
-                                }
-                                $this->propStacks[$key][] = $this->prop[$key];
-                                $this->prop[$key] = $value;
                             }
+                            $this->propStacks[$key][] = $this->prop[$key];
+                            $this->prop[$key] = $value;
                         }
                     }
-                    else {
-                        $fragments[] = new RichTextFragment(html_entity_decode($token, ENT_QUOTES | ENT_XML1, 'UTF-8'), $this->prop);
-                    }
+                }
+                else {
+                    $fragments[] = new RichTextFragment(html_entity_decode($token, ENT_QUOTES | ENT_XML1, 'UTF-8'), $this->prop);
                 }
             }
             $this->xml = null;

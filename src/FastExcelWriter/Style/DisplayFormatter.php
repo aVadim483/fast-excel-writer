@@ -327,8 +327,8 @@ class DisplayFormatter
         $integerMask = $parts[1];
         $scale = strlen($integerMask) - strlen(rtrim($integerMask, ','));
         $integerMask = rtrim($integerMask, ',');
-        $scale += strlen($parts[6] ?? '');
-        $fractionMask = $parts[2] ?? '';
+        $scale += strlen($parts[6]);
+        $fractionMask = $parts[2];
         $decimals = strlen($fractionMask);
         if ($decimals > 30 || strlen($integerMask) > 100) {
             return ['kind' => 'unsupported'];
@@ -337,8 +337,8 @@ class DisplayFormatter
             'fraction' => $fractionMask, 'decimals' => $decimals, 'zeroes' => substr_count($integerMask, '0'),
             'trim_limit' => $decimals - strspn(strrev($fractionMask), '#?'), 'scientific_format' => '%.' . $decimals . 'E',
             'grouped' => strpos($integerMask, ',') !== false, 'prefix' => $this->literal(array_slice($tokens, 0, $first)),
-            'suffix' => $this->literal(array_slice($tokens, $last + 1)), 'exponent' => $parts[3] ?? '',
-            'exponent_sign' => $parts[4] ?? '', 'exponent_zeroes' => strlen($parts[5] ?? '')];
+            'suffix' => $this->literal(array_slice($tokens, $last + 1)), 'exponent' => $parts[3],
+            'exponent_sign' => $parts[4], 'exponent_zeroes' => strlen($parts[5])];
     }
 
     protected function number(float $number, array $tokens, string $locale): ?string

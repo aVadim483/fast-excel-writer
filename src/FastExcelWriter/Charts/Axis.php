@@ -130,8 +130,6 @@ class Axis extends Properties
         'size' => null
     ];
 
-    private string $orientation;
-
 
     /**
      * Axis constructor
@@ -231,7 +229,7 @@ class Axis extends Properties
      */
     public function setAxisOrientation(string $orientation): Axis
     {
-        $this->orientation = (string)$orientation;
+        $this->axisOptions['orientation'] = $orientation;
 
         return $this;
     }
@@ -345,7 +343,7 @@ class Axis extends Properties
      */
     public function getLineStyleArrowWidth(string $arrow): ?string
     {
-        return $this->getLineStyleArrowSize($this->lineStyleProperties['arrow'][$arrow]['size'], 'w') ?? null;
+        return $this->getLineStyleArrowSize($this->lineStyleProperties['arrow'][$arrow]['size'], 'w');
     }
 
     /**
@@ -357,7 +355,7 @@ class Axis extends Properties
      */
     public function getLineStyleArrowLength(string $arrow): ?string
     {
-        return $this->getLineStyleArrowSize($this->lineStyleProperties['arrow'][$arrow]['size'], 'len') ?? null;
+        return $this->getLineStyleArrowSize($this->lineStyleProperties['arrow'][$arrow]['size'], 'len');
     }
 
     /**

@@ -987,7 +987,7 @@ class Excel implements InterfaceBookWriter
     /**
      * Get metadata
      *
-     * @param null $key
+     * @param string|int|null $key
      *
      * @return mixed
      */
@@ -1215,7 +1215,7 @@ class Excel implements InterfaceBookWriter
             $result = self::colNumberRange($letters);
         }
         else {
-            $col = self::colNumber($colLetter);
+            $col = self::colNumber((string)$colLetter);
             if ($col > 0) {
                 $result[] = $col;
             }
@@ -1293,9 +1293,8 @@ class Excel implements InterfaceBookWriter
                     }
                     return $columns;
                 }
-                elseif (preg_match('/^[1-9:]+$/', $colKeys)) {
-                    [$num1, $num2] = explode(':', $colKeys);
-                    return [self::colLetter($num1) . ':' . self::colLetter($num2)];
+                elseif (preg_match('/^[1-9][0-9]*$/', $colKeys)) {
+                    return [self::colLetter((int)$colKeys)];
                 }
                 elseif (preg_match('/^[a-z1-9:]+$/i', $colKeys)) {
                     $colKeys = preg_replace('/\d+/', '', $colKeys);
@@ -2021,6 +2020,7 @@ class Excel implements InterfaceBookWriter
 
         }
         elseif (preg_match('#^https?://.+#i', $imageFile)) {
+            $http_response_header = null;
             $response = file_get_contents(
                 $imageFile,
                 false,
@@ -2030,9 +2030,6 @@ class Excel implements InterfaceBookWriter
                     ],
                 ])
             );
-            if (!isset($http_response_header)) {
-                $http_response_header = null;
-            }
             $headers = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
             if (isset($headers[0])) {
                 if (preg_match('#\s404\s#', $headers[0])) {

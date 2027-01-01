@@ -1572,7 +1572,7 @@ class Sheet implements InterfaceSheetWriter
     /**
      * Hide/show a specific row
      *
-     * @param int|array $rowNum
+     * @param int|string|array $rowNum
      * @param bool $visible
      *
      * @return $this
@@ -1600,7 +1600,7 @@ class Sheet implements InterfaceSheetWriter
     /**
      * Hide a specific row
      *
-     * @param int|array $rowNum
+     * @param int|string|array $rowNum
      *
      * @return $this
      */
@@ -1818,14 +1818,8 @@ class Sheet implements InterfaceSheetWriter
             if ($style instanceof Style) {
                 $style = $style->toArray();
             }
-            if (is_numeric($row)) {
-                $rows = Excel::rowNumberRange($row);
-                foreach ($rows as $rowNum) {
-                    $this->_setRowOptions($rowNum, $style, false);
-                }
-            }
-            else {
-                $this->_setRowOptions($row, $style, false);
+            foreach (Excel::rowNumberRange($row) as $rowNum) {
+                $this->_setRowOptions($rowNum, $style, false);
             }
         }
 
@@ -2241,7 +2235,7 @@ class Sheet implements InterfaceSheetWriter
     {
         $currentWidth = $this->colAttributes[$colIdx]['width'] ?? null;
         if ($currentWidth >= 255 && !$this->excel->hasAutoWidthFormatter()) {
-            return;
+            return null;
         }
         // Ordinary integers need neither value unwrapping nor generic type handling.
         if (is_int($cellValue)
@@ -2260,7 +2254,7 @@ class Sheet implements InterfaceSheetWriter
                 && (empty($this->colMinWidths[$colIdx]) || $this->colMinWidths[$colIdx] <= $len)) {
                 $this->_setColAttributes($colIdx, ['width' => $len]);
             }
-            return;
+            return null;
         }
         $formulaResult = false;
         while (is_array($cellValue)) {
@@ -2286,7 +2280,7 @@ class Sheet implements InterfaceSheetWriter
             if (($currentWidth === null || $currentWidth < $len) && ($this->colMinWidths[$colIdx] ?? 0) <= $len) {
                 $this->_setColAttributes($colIdx, ['width' => $len]);
             }
-            return;
+            return null;
         }
         if ($cellValue !== null && $cellValue !== '') {
             $value = $cellValue;
@@ -3279,7 +3273,7 @@ class Sheet implements InterfaceSheetWriter
      * @param bool|null $colOnly
      * @param bool|null $rowOnly
      *
-     * @return array|null[]|null
+     * @return array|null
      */
     protected function _parseAddress($cellAddress, ?bool $colOnly = false, ?bool $rowOnly = false): ?array
     {
@@ -6374,7 +6368,7 @@ class Sheet implements InterfaceSheetWriter
     /**
      * Get header and footer options
      *
-     * @return array{differentFirst: bool, differentOddEven: bool, oddHeader: string, oddFooter: string}
+     * @return array{differentFirst: bool, differentOddEven: bool, oddHeader?: string, oddFooter?: string, evenHeader?: string, evenFooter?: string, firstHeader?: string, firstFooter?: string}
      */
     public function getHeaderFooterOptions(): array
     {

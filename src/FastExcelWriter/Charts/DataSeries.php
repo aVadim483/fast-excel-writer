@@ -98,7 +98,7 @@ class DataSeries
     /**
      * Plot Category Labels
      *
-     * @var DataSeriesValues[] array of Category Labels
+     * @var array<DataSeriesLabels|DataSeriesValues>
      */
     private array $categoryAxisLabels = [];
 
@@ -157,7 +157,7 @@ class DataSeries
     }
 
     /**
-     * @param string|int $name
+     * @param string|int|null $name
      * @param DataSeriesValues|string $dataSource
      * @param DataSeriesValues|string $dataLabels
      * @param array|null $dataOptions
@@ -439,13 +439,13 @@ class DataSeries
                     $plotCategories[] = $category;
                 } elseif (is_string($category)) {
                     $dimension = Excel::rangeDimension(str_replace('$', '', $category));
-                    $plotCategories[] = new DataSeriesLabels($dimension['absAddress'], NULL, $dimension['cellCount']);
+                    $plotCategories[] = new DataSeriesLabels($dimension['absAddress']);
                 }
             }
         }
         elseif (is_string($categories)) {
             $dimension = Excel::rangeDimension(str_replace('$', '', $categories));
-            $plotCategories = [new DataSeriesLabels($dimension['absAddress'], NULL, $dimension['cellCount'])];
+            $plotCategories = [new DataSeriesLabels($dimension['absAddress'])];
         }
         $this->categoryAxisLabels = $plotCategories;
 
@@ -455,7 +455,7 @@ class DataSeries
     /**
      * Get Plot Categories
      *
-     * @return array of DataSeriesValues
+     * @return array<DataSeriesLabels|DataSeriesValues>
      */
     public function getCategoryAxisLabels(): array
     {
@@ -472,15 +472,21 @@ class DataSeries
     public function getCategoryAxisLabelsByIndex($index): ?DataSeriesLabels
     {
         $keys = array_keys($this->categoryAxisLabels);
-        if (in_array($index, $keys, true)) {
-            return $this->categoryAxisLabels[$index];
+        if (!in_array($index, $keys, true)) {
+            if (!isset($keys[$index])) {
+                return null;
+            }
+            $index = $keys[$index];
+        }
+        $label = $this->categoryAxisLabels[$index];
+        if ($label instanceof DataSeriesValues) {
+            $labels = new DataSeriesLabels($label->getDataSource());
+            $labels->setFormatCode($label->getFormatCode());
+
+            return $labels;
         }
 
-        if (isset($keys[$index])) {
-            return $this->categoryAxisLabels[$keys[$index]];
-        }
-
-        return null;
+        return $label;
     }
 
     /**

@@ -422,7 +422,7 @@ class DataValidation
      */
     public function showDropDown(?bool $showDropDown = true): DataValidation
     {
-        $this->showDropDown = (int)$showDropDown;
+        $this->showDropDown = (string)(int)$showDropDown;
 
         return $this;
     }

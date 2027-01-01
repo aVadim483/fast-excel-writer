@@ -652,7 +652,7 @@ Some limits of the format cannot be exceeded, a file that breaks them is not rea
 
 | limit | value | behaviour of the library |
 |---|---|---|
-| characters in a cell | 32 767 | a longer value is truncated, as Excel does on input |
+| characters in a cell | 32 767 | the limit applies to the combined text of all RichText fragments. Truncation preserves formatting and leaves the original object unchanged |
 | hyperlinks on a sheet | 65 530 | adding one more throws an exception (```Sheet::MAX_HYPERLINKS```) |
 | significant digits of a number | 15 | with ```auto_convert_number``` a longer numeric string is kept as text |
-| rows / columns of a sheet | 1 048 576 / XFD | an address beyond them is rejected |
+| rows / columns of a sheet | 1 048 576 / XFD | writing past these bounds throws `ExceptionAddress`. A row wider than the remaining space is rejected before its first cell is written |

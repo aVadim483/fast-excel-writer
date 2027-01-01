@@ -357,7 +357,7 @@ class Font
         $maxWidth = 0.0;
         $runs = [];
         if ($value instanceof RichText) {
-            foreach ($value->fragments() as $fragment) {
+            foreach ($value->visibleFragments() as $fragment) {
                 $properties = $fragment->getProperties();
                 $runFont = $font;
                 foreach (['f' => 'name', 'sz' => 'size', 'b' => 'style-bold', 'i' => 'style-italic'] as $source => $target) {

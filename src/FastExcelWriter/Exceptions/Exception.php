@@ -15,6 +15,7 @@ class Exception extends \RuntimeException
 
     protected static int $defaultCode = self::ERROR_RUNTIME;
 
+    /** @return never */
     public static function throwNew($message, ...$args)
     {
         $parts = explode('\\', __NAMESPACE__);

@@ -60,6 +60,17 @@ final class AutoWidthTest extends TestCase
         }
     }
 
+    public function testRichTextWidthExcludesTruncatedRuns(): void
+    {
+        $excel = Excel::create();
+        $prefix = str_repeat("x\n", 16383) . 'x';
+        $rich = (new RichText())->addText($prefix)->addText('Invisible wide text')->setSize(48);
+        $excel->sheet()->setColWidthAuto('A:B')->writeRow([$rich, new RichText($prefix)]);
+        $widths = $this->saveWidths($excel);
+        $this->assertGreaterThan(0, $widths[1]);
+        $this->assertEqualsWithDelta($widths[2], $widths[1], 0.001);
+    }
+
     public function testRichTextLinesAndFragmentSizes(): void
     {
         $excel = Excel::create();

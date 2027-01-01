@@ -3,10 +3,15 @@
 namespace avadim\FastExcelWriter;
 
 use avadim\FastExcelWriter\Exceptions\Exception;
+use avadim\FastExcelWriter\Exceptions\ExceptionAddress;
 use avadim\FastExcelWriter\Style\Style;
 
 /**
  * Class Area
+ *
+ * @phpstan-import-type CellValue from Sheet
+ * @phpstan-import-type RowValues from Sheet
+ * @phpstan-import-type CellAddress from Sheet
  *
  * @method Area applyRowHeight(float $height)
  * @method Area applyBorder(string $style, ?string $color = '#000000')
@@ -208,16 +213,17 @@ class Area
                     $offset = Excel::rangeRelOffsets($cellAddress);
                 }
                 if ($offset && isset($offset[0], $offset[1], $offset[2], $offset[3])) {
-                    $dim = Excel::rangeDimensionRelative($this->dimension['cell1'], $offset);
+                    $dim = Excel::rangeDimensionRelative($this->dimension['cell1'], $offset, true);
                     if (strpos($cellAddress, ':')) {
                         $cellAddress = $dim['cell1'] . ':' . $dim['cell2'];
                     }
                     else {
                         $cellAddress = $dim['cell1'];
                     }
+                    $index = ['row' => $dim['row'], 'col' => $dim['col']];
                     return true;
                 }
-                $dimension = Excel::rangeDimension($cellAddress);
+                $dimension = Excel::rangeDimension($cellAddress, true);
                 if ($dimension) {
                     $idxAddress = ['row' => $dimension['row'], 'col' => $dimension['col']];
                 }
@@ -228,11 +234,14 @@ class Area
             }
             else {
                 // $cellAddress is array
+                if (isset($cellAddress[0], $cellAddress[1])) {
+                    $cellAddress = ['col' => $cellAddress[0], 'row' => $cellAddress[1]];
+                }
                 $idxAddress = $cellAddress;
             }
             if ($idxAddress['row'] < $this->coord[0]['row'] || $idxAddress['row'] > $this->coord[1]['row']
                 || $idxAddress['col'] < $this->coord[0]['col'] || $idxAddress['col'] > $this->coord[1]['col']) {
-                throw new Exception('Address "' . $cellAddress . '" is outside area "' . $this->range . '"');
+                throw new ExceptionAddress('Cell at row ' . $idxAddress['row'] . ', column ' . $idxAddress['col'] . ' is outside area ' . $this->range);
             }
             $index = $idxAddress;
             return true;
@@ -253,6 +262,8 @@ class Area
      * @param array|Style|null $style
      *
      * @return $this
+     * @phpstan-param CellAddress $cellAddress
+     * @phpstan-param CellValue $value
      */
     public function writeTo($cellAddress, $value, $style = null): Area
     {
@@ -277,12 +288,19 @@ class Area
      * writeArrayTo(['col' => 3, 'row' => 1], $data) - equals to 'C1'
      * writeArrayTo('A2:C2', $data) - merge cells and write value
      *
+     * @phpstan-param array<array-key, RowValues> $data
      */
     public function writeArrayTo($topLeftCell, array $data): Area
     {
         if (preg_match('/^([a-z]+)(\d+)$/i', $topLeftCell, $m)) {
             $col = $m[1];
-            $row = $m[2];
+            $row = (int)$m[2];
+            $start = Excel::colNumber($col);
+            foreach ($data as $rowData) {
+                $end = ['row' => $row++, 'col' => $start + max(0, count($rowData) - 1)];
+                $this->_validateAddressRange($end);
+            }
+            $row = (int)$m[2];
             foreach ($data as $rowData) {
                 $this->moveTo($col . ($row++));
                 foreach ($rowData as $cellValue) {
@@ -307,6 +325,8 @@ class Area
      * @param array|Style|null $style
      *
      * @return $this
+     * @phpstan-param CellAddress $cellAddress
+     * @phpstan-param CellValue $value
      */
     public function setValue($cellAddress, $value, $style = null): Area
     {
@@ -528,10 +548,12 @@ class Area
      * Write a value to the cursor position and move the cursor to the next cell in the row
      *
      * @return $this
+     * @phpstan-param CellValue $value
      */
     public function writeCell($value): Area
     {
-        $this->setValue(['col' => $this->currentColNum++, 'row' => $this->currentRowNum], $value);
+        $this->setValue(['col' => $this->currentColNum, 'row' => $this->currentRowNum], $value);
+        ++$this->currentColNum;
 
         return $this;
     }
@@ -542,9 +564,14 @@ class Area
      * @param array $row
      *
      * @return $this
+     * @phpstan-param RowValues $row
      */
     public function writeRow(array $row): Area
     {
+        if ($row) {
+            $end = ['row' => $this->currentRowNum, 'col' => $this->currentColNum + count($row) - 1];
+            $this->_validateAddressRange($end);
+        }
         foreach ($row as $cell) {
             $this->writeCell($cell);
         }

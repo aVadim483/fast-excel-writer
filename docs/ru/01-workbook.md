@@ -25,6 +25,19 @@ $excel = Excel::create(['Foo', 'Bar'], [Style::FONT => $font]);
 // (идентификаторы, штрихкоды) остаются текстом — Excel молча округлил бы их
 $excel = Excel::create([], ['auto_convert_number' => true]);
 
+// При импорте сохранять начальный знак = и обратные косые черты в тексте.
+// Явные формулы продолжают работать. По умолчанию auto_detect_formula = true.
+$options = \avadim\FastExcelWriter\Options::create()
+    ->autoDetectFormula(false)
+    ->compressionLevel(1);
+$excel = Excel::create('Data', $options);
+$excel->sheet()->writeRow(['=1+2', '\=1+2']);
+$excel->sheet()->setFormula('C1', '=1+2');
+
+// Те же настройки в массиве. Уровень 0 отключает сжатие.
+// Уровни от 1 до 9 включают Deflate. Без опции действует настройка libzip.
+$excel = Excel::create('Data', ['auto_detect_formula' => false, 'compression_level' => 1]);
+
 // Сохранять строки в отдельный xml общих строк (shared strings)
 $excel = Excel::create([], ['shared_string' => true]);
 // или другим способом

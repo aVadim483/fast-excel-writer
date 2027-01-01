@@ -3,6 +3,7 @@
 namespace avadim\FastExcelWriter\RichText;
 
 use avadim\FastExcelWriter\Style\StyleManager;
+use avadim\FastExcelWriter\Writer\Writer;
 
 class RichText
 {
@@ -284,6 +285,25 @@ class RichText
         return $this->fragments;
     }
 
+    /** @return \Generator<int, RichTextFragment> Fragments that fit in a single Excel cell. */
+    public function visibleFragments(): \Generator
+    {
+        $remaining = Writer::MAX_CELL_LENGTH;
+        foreach ($this->fragments as $fragment) {
+            $text = $fragment->getText();
+            $length = mb_strlen($text, 'UTF-8');
+            if ($length > $remaining) {
+                yield new RichTextFragment(mb_substr($text, 0, $remaining, 'UTF-8'), $fragment->getProperties());
+                break;
+            }
+            yield $fragment;
+            $remaining -= $length;
+            if (!$remaining) {
+                break;
+            }
+        }
+    }
+
     /**
      * Get fragment by its index
      *
@@ -313,7 +333,7 @@ class RichText
     {
         // Fragments can be changed directly through fragment() or fragments().
         $this->xml = '';
-        foreach ($this->fragments as $fragment) {
+        foreach ($this->visibleFragments() as $fragment) {
             $this->xml .= $fragment->outXml();
         }
 

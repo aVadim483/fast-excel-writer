@@ -25,6 +25,19 @@ $excel = Excel::create(['Foo', 'Bar'], [Style::FONT => $font]);
 // (IDs, barcodes) are kept as text - Excel would round them silently
 $excel = Excel::create([], ['auto_convert_number' => true]);
 
+// Keep leading = and backslashes as text in imported strings.
+// Explicit formulas still work. The default is auto_detect_formula = true.
+$options = \avadim\FastExcelWriter\Options::create()
+    ->autoDetectFormula(false)
+    ->compressionLevel(1);
+$excel = Excel::create('Data', $options);
+$excel->sheet()->writeRow(['=1+2', '\=1+2']);
+$excel->sheet()->setFormula('C1', '=1+2');
+
+// The same settings as an array. Level 0 stores files without compression.
+// Levels 1 to 9 use Deflate. Omit the option for the libzip default.
+$excel = Excel::create('Data', ['auto_detect_formula' => false, 'compression_level' => 1]);
+
 // Saving strings to the shared string xml
 $excel = Excel::create([], ['shared_string' => true]);
 // or other way

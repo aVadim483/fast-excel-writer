@@ -23,6 +23,11 @@ use avadim\FastExcelWriter\Writer\Writer;
 /**
  * Class Sheet
  *
+ * @phpstan-type FormulaValue array{0: string, 1: scalar|null}
+ * @phpstan-type CellValue scalar|null|\DateTimeInterface|RichText|FormulaValue|callable
+ * @phpstan-type RowValues array<array-key, CellValue>
+ * @phpstan-type CellAddress string|array{0: int, 1: int}|array{col: int, row: int}
+ *
  * @package avadim\FastExcelWriter
  */
 class Sheet implements InterfaceSheetWriter
@@ -235,7 +240,7 @@ class Sheet implements InterfaceSheetWriter
             'values' => [],
             'styles' => [],
         ];
-        $this->_setCellData('A1', null, null, false);
+        $this->_setCellData('A1', null, null, 0);
         $this->lastTouch = [
             'cell' => [
                 'row_idx' => 0,
@@ -796,7 +801,7 @@ class Sheet implements InterfaceSheetWriter
     {
         $address = $this->_parseAddress($cellAddress);
         if (!isset($address['row'], $address['col'])) {
-            ExceptionAddress::throwNew('Wrong cell address %s', print_r($address, 1));
+            ExceptionAddress::throwNew('Wrong cell address %s', print_r($address, true));
         }
         if ($address['cell1'] === $address['cell2']) {
             $this->activeRef = $this->activeCell = $address['cell1'];
@@ -863,10 +868,12 @@ class Sheet implements InterfaceSheetWriter
         }
         elseif (is_numeric($rowOrCell)) {
             $row = (int)$rowOrCell;
-            if ($row > 0) {
-                $this->autoFilter = Excel::cellAddress($row, $col);
+            if ($row != $rowOrCell || $col === null) {
+                ExceptionAddress::throwNew('Invalid filter address');
             }
-            $this->absoluteAutoFilter = Excel::cellAddress($rowOrCell, $col, true);
+            self::checkBounds($row, $col);
+            $this->autoFilter = Excel::cellAddress($row, $col);
+            $this->absoluteAutoFilter = Excel::cellAddress($row, $col, true);
         }
         else {
             $range = Excel::rangeDimension($rowOrCell, true);
@@ -896,6 +903,7 @@ class Sheet implements InterfaceSheetWriter
      * $sheet->writeRow([11, 22, 33]); // Will be written in cells C3, D3, E3
      * $sheet->setTopLeftCell('G7');
      * $sheet->writeRow([44, 55]); // Will be written in cells G7, H7
+     * @phpstan-param CellAddress $cellAddress
      */
     public function setTopLeftCell($cellAddress): Sheet
     {
@@ -1362,6 +1370,7 @@ class Sheet implements InterfaceSheetWriter
      */
     public function _setColAttributes(int $colIdx, array $settings)
     {
+        self::checkBounds(1, $colIdx + 1);
         if (!isset($this->colAttributes[$colIdx]['min'])) {
             $this->colAttributes[$colIdx]['min'] = $colIdx + 1;
             $this->colAttributes[$colIdx]['max'] = $colIdx + 1;
@@ -1438,6 +1447,7 @@ class Sheet implements InterfaceSheetWriter
         }
         foreach($colIndexes as $colIdx) {
             if ($colIdx >= 0) {
+                self::checkBounds(1, $colIdx + 1);
                 $this->colFormulas[$colIdx] = $formula;
             }
         }
@@ -1492,6 +1502,7 @@ class Sheet implements InterfaceSheetWriter
      */
     protected function _setRowSettings($rowNum, $key, $val)
     {
+        self::checkBounds($rowNum, 1);
         if ($rowNum <= $this->rowCountWritten) {
             ExceptionAddress::throwNew('Row number must be greater than written rows');
         }
@@ -1691,6 +1702,7 @@ class Sheet implements InterfaceSheetWriter
      */
     protected function _setRowOptions(int $rowNum, array $rowOptions, bool $whole)
     {
+        self::checkBounds($rowNum, 1);
         if ($rowNum <= $this->rowCountWritten) {
             ExceptionAddress::throwNew('Row number must be greater than written rows');
         }
@@ -2011,9 +2023,9 @@ class Sheet implements InterfaceSheetWriter
 
     /**
      * @param Writer|null $writer
-     * @param array|null $row Values of all cells of row (incl. empty)
-     * @param array|null $rowOptions Specified style for the row
-     * @param array|null $cellsOptions Styles of all cells of row (incl. empty)
+     * @param array $row Values of all cells of row (incl. empty)
+     * @param array $rowOptions Specified style for the row
+     * @param array $cellsOptions Styles of all cells of row (incl. empty)
      */
     protected function _writeRow(?Writer $writer, array $row = [], array $rowOptions = [], array $cellsOptions = [])
     {
@@ -2040,7 +2052,7 @@ class Sheet implements InterfaceSheetWriter
         if ($this->colFormulas && $row) {
             foreach($this->colFormulas as $colIdx => $formula) {
                 if (!isset($row[$colIdx])) {
-                    $row[$colIdx] = $formula;
+                    $row[$colIdx] = $formula === '' || $this->excel->getWriter()->isFormulaDetectionEnabled() ? $formula : [$formula, null];
                 }
             }
             ksort($row);
@@ -2049,6 +2061,9 @@ class Sheet implements InterfaceSheetWriter
         // values or styles
         $colIdxMax = max($row ? max(array_keys($row)) : -1, $cellsOptions ? max(array_keys($cellsOptions)) : -1);
         if ($colIdxMax >= 0 || $rowAttrStr) {
+            if ($rowIdx >= Excel::MAX_ROW || $colIdxMax >= Excel::MAX_COL) {
+                self::checkBounds($rowIdx + 1, max(1, $colIdxMax + 1));
+            }
             if (empty($this->sheetStylesSummary)) {
                 if ($this->defaultStyle) {
                     $this->sheetStylesSummary = [
@@ -2129,7 +2144,9 @@ class Sheet implements InterfaceSheetWriter
                         }
 
                         // a multi-line text is displayed in several lines only when the wrap text is enabled
-                        if (!isset($cellStyle['format']['format-text-wrap']) && self::_isMultiLine($cellValue) && $this->excel->isAutoWrapText()) {
+                        if (!isset($cellStyle['format']['format-text-wrap']) && self::_isMultiLine($cellValue)
+                            && $this->excel->isAutoWrapText()
+                            && (!is_string($cellValue) || $cellValue[0] !== '=' || !$this->excel->getWriter()->isFormulaDetectionEnabled())) {
                             $cellStyle['format']['format-text-wrap'] = true;
                         }
 
@@ -2181,7 +2198,7 @@ class Sheet implements InterfaceSheetWriter
                     if ($cellValue instanceof \DateTimeInterface && empty($resultStyle['date_with_locale'])) {
                         $cellValue = $cellValue->getTimestamp();
                     }
-                    if (!empty($cellStyle['options']['width-auto']) && !($cellValue && is_string($cellValue) && $cellValue[0] === '=')) {
+                    if (!empty($cellStyle['options']['width-auto']) && !($cellValue && is_string($cellValue) && $cellValue[0] === '=' && $this->excel->getWriter()->isFormulaDetectionEnabled())) {
                         $preparedDateTime = $this->_columnWidth($colIdx, $cellValue, $resultStyle['number_format'], $resultStyle, !empty($cellStyle['format']['format-text-wrap']));
                     }
                     if ($cellValue !== null || $cellStyleIdx !== 0 || $numberFormatType !== 'n_auto') {
@@ -2302,7 +2319,8 @@ class Sheet implements InterfaceSheetWriter
                         $value = $value->getTimestamp();
                     }
                 }
-                if ($type === 'n_auto' && is_string($value) && (strpos($value, '\\=') === 0 || strpos($value, '\\\\=') === 0)) {
+                if ($type === 'n_auto' && is_string($value) && $value[0] === '\\'
+                    && $this->excel->getWriter()->isFormulaDetectionEnabled() && (strpos($value, '\\=') === 0 || strpos($value, '\\\\=') === 0)) {
                     $value = substr($value, 1);
                 }
                 $value = $this->excel->formatAutoWidthValue($value, $numberFormat, $type, $numeric);
@@ -2333,7 +2351,7 @@ class Sheet implements InterfaceSheetWriter
     protected static function _isMultiLine($value): bool
     {
         if (is_string($value)) {
-            return strpos($value, "\n") !== false && $value[0] !== '=';
+            return strpos($value, "\n") !== false;
         }
         if ($value instanceof RichText) {
             return strpos($value->outXml(), "\n") !== false;
@@ -2517,6 +2535,13 @@ class Sheet implements InterfaceSheetWriter
         }
     }
 
+    private static function checkBounds(int $row, int $col): void
+    {
+        if ($row < 1 || $row > Excel::MAX_ROW || $col < 1 || $col > Excel::MAX_COL) {
+            ExceptionAddress::throwNew('Cell at row %d, column %d is outside A1:XFD1048576', $row, $col);
+        }
+    }
+
     /**
      * Write value to the current cell and move a pointer to the next cell in the row
      *
@@ -2524,6 +2549,7 @@ class Sheet implements InterfaceSheetWriter
      * @param array|null $styles
      *
      * @return $this
+     * @phpstan-param CellValue $value
      */
     public function writeCell($value, ?array $styles = null): Sheet
     {
@@ -2539,14 +2565,9 @@ class Sheet implements InterfaceSheetWriter
             'row' => 1 + $this->currentRowIdx,
             'col' => 1 + $this->currentColIdx,
         ];
-        if ($cellAddress['row'] > Excel::MAX_ROW) {
-            ExceptionAddress::throwNew('Row number is more then ' . Excel::MAX_ROW);
-        }
-        if ($cellAddress['col'] > Excel::MAX_COL) {
-            ExceptionAddress::throwNew('Column is more then "' . Helper::colLetter(Excel::MAX_COL) . '"');
-        }
+        self::checkBounds($cellAddress['row'], $cellAddress['col']);
 
-        $this->_setCellData($cellAddress, $value, $styles, false);
+        $this->_setCellData($cellAddress, $value, $styles, 0);
         $this->_touchEnd($this->currentRowIdx, $this->currentColIdx, 'cell');
         ++$this->currentColIdx;
 
@@ -2560,6 +2581,7 @@ class Sheet implements InterfaceSheetWriter
      * @param array|null $cellStyles
      *
      * @return $this
+     * @phpstan-param RowValues $values
      */
     public function writeCells(array $values, ?array $cellStyles = null): Sheet
     {
@@ -2573,6 +2595,9 @@ class Sheet implements InterfaceSheetWriter
         }
         $startRowIdx = $this->currentRowIdx;
         $startColIdx = $this->currentColIdx;
+        if ($values) {
+            self::checkBounds($startRowIdx + 1, $startColIdx + count($values));
+        }
 
         if (is_array($cellStyles)) {
             $key = array_key_first($cellStyles);
@@ -2591,7 +2616,7 @@ class Sheet implements InterfaceSheetWriter
         ];
         foreach ($values as $pos => $value) {
             $styles = !empty($cellStyles[$pos]) ? $cellStyles[$pos] : null;
-            $this->_setCellData($cellAddress, $value, $styles, false);
+            $this->_setCellData($cellAddress, $value, $styles, 0);
             $cellAddress['col']++;
             ++$this->currentColIdx;
         }
@@ -2639,7 +2664,8 @@ class Sheet implements InterfaceSheetWriter
                     $colStyles[$colNum + $this->offsetCol]['format'] = $val;
                 }
                 else {
-                    $colStyles[$colNum + $this->offsetCol] = isset($colStyles[$colNum + $this->currentColIdx]) ? array_replace_recursive($colStyles[$colNum + $this->currentColIdx], $val) : $val;
+                    $index = $colNum + $this->offsetCol;
+                    $colStyles[$index] = isset($colStyles[$index]) ? array_replace_recursive($colStyles[$index], $val) : $val;
                 }
             }
             else {
@@ -2671,7 +2697,7 @@ class Sheet implements InterfaceSheetWriter
     {
         $address = $this->_parseAddress($cellAddress);
         if (!isset($address['row'], $address['col'])) {
-            ExceptionAddress::throwNew('Wrong cell address %s', print_r($address, 1));
+            ExceptionAddress::throwNew('Wrong cell address %s', print_r($address, true));
         }
         elseif ($address['row'] <= $this->rowCountWritten) {
             ExceptionAddress::throwNew('Row number must be greater than written rows');
@@ -2709,6 +2735,8 @@ class Sheet implements InterfaceSheetWriter
      * $sheet->writeTo([2, 5], $value); // address as an array
      * $sheet->writeTo('B5:C7', $value); // write a value to merged cells
      * $sheet->writeTo('B5:C7', $value, $styles, Sheet:MERGE_NO_CHECK); // don't check for intersection of merged cells
+     * @phpstan-param CellAddress $cellAddress
+     * @phpstan-param CellValue $value
      */
     public function writeTo($cellAddress, $value, $style = [], ?int $mergeFlag = 0): Sheet
     {
@@ -2747,12 +2775,21 @@ class Sheet implements InterfaceSheetWriter
      * @param array $data
      *
      * @return $this
+     * @phpstan-param array<array-key, RowValues> $data
      */
     public function writeArrayTo($topLeftCell, array $data): Sheet
     {
         if (preg_match('/^([a-z]+)(\d+)$/i', $topLeftCell, $m)) {
             $colNumBegin = Excel::colNumber($m[1]);
-            $rowNum = $m[2];
+            $rowNum = (int)$m[2];
+            self::checkBounds($rowNum, $colNumBegin);
+            foreach ($data as $rowData) {
+                if ($rowData) {
+                    self::checkBounds($rowNum, $colNumBegin + count($rowData) - 1);
+                }
+                ++$rowNum;
+            }
+            $rowNum = (int)$m[2];
             foreach ($data as $rowData) {
                 $colNum = $colNumBegin;
                 foreach ($rowData as $cellValue) {
@@ -2799,11 +2836,13 @@ class Sheet implements InterfaceSheetWriter
                 }
                 $dimension = [
                     'range' => $range,
-                    'rowNum1' => ($matches[2] <= Excel::MAX_ROW) ? (int)$matches[2] : -1,
-                    'rowNum2' => ($matches[5] <= Excel::MAX_ROW) ? (int)$matches[5] : -1,
+                    'rowNum1' => (int)ltrim($matches[2], '$'),
+                    'rowNum2' => (int)ltrim($matches[5], '$'),
                     'colNum1' => Excel::colNumber($matches[1]),
                     'colNum2' => Excel::colNumber($matches[4]),
                 ];
+                self::checkBounds($dimension['rowNum1'], $dimension['colNum1']);
+                self::checkBounds($dimension['rowNum2'], $dimension['colNum2']);
 
                 if ($mergeFlag > -1) {
                     if (!(
@@ -2989,11 +3028,12 @@ class Sheet implements InterfaceSheetWriter
      * @param array|null $cellStyles Styles of specified cells in the row
      *
      * @return $this
+     * @phpstan-param RowValues $rowValues
      */
     public function writeRow(array $rowValues = [], $rowStyle = null, ?array $cellStyles = null): Sheet
     {
         if (!$rowValues && !$rowStyle && !$cellStyles) {
-            $rowIdx = $this->currentRowIdx;
+            self::checkBounds($this->currentRowIdx + 1, $this->offsetCol + 1);
             $this->skipRow();
 
             return $this;
@@ -3001,16 +3041,7 @@ class Sheet implements InterfaceSheetWriter
 
         $this->_checkOutput();
 
-        if (($this->currentColIdx > $this->offsetCol) || $this->areas) {
-            $this->_writeCurrentRow();
-        }
-
-        if (!is_array($rowValues)) {
-            $rowValues = [$rowValues];
-        }
-        else {
-            $rowValues = array_values($rowValues);
-        }
+        $rowValues = array_values($rowValues);
         if (is_array($cellStyles)) {
             $key = array_key_first($cellStyles);
             if (!is_int($key)) {
@@ -3019,6 +3050,21 @@ class Sheet implements InterfaceSheetWriter
         }
         else {
             $cellStyles = [];
+        }
+
+        if ($cellStyles && min(array_keys($cellStyles)) < 0) {
+            ExceptionAddress::throwNew('Invalid column in row styles');
+        }
+        // Validate the entire row before flushing a pending row or applying styles.
+        $maxColIdx = max($cellStyles ? max(array_keys($cellStyles)) : 0, $rowValues ? count($rowValues) - 1 : 0);
+        if ($this->currentRowIdx >= Excel::MAX_ROW || $this->offsetCol + $maxColIdx >= Excel::MAX_COL) {
+            self::checkBounds($this->currentRowIdx + 1, $this->offsetCol + $maxColIdx + 1);
+        }
+        if (($this->currentColIdx > $this->offsetCol) || $this->areas) {
+            $this->_writeCurrentRow();
+            if ($this->currentRowIdx >= Excel::MAX_ROW) {
+                ExceptionAddress::throwNew('Row limit exceeded (%d)', Excel::MAX_ROW);
+            }
         }
 
         if ($rowStyle) {
@@ -3034,8 +3080,6 @@ class Sheet implements InterfaceSheetWriter
         }
 
         $this->lastTouch['area']['col_idx1'] = $this->lastTouch['area']['col_idx2'] = -1;
-        // $rowValues is a 0-based list after array_values() above, so its max key is count-1
-        $maxColIdx = max($cellStyles ? max(array_keys($cellStyles)) : 0, $rowValues ? count($rowValues) - 1 : 0);
         $this->_touchStart($this->currentRowIdx, $this->offsetCol, 'row');
         for ($colIdx = 0; $colIdx <= $maxColIdx; $colIdx++) {
             if (isset($rowValues[$colIdx]) || isset($cellStyles[$colIdx])) {
@@ -3047,7 +3091,7 @@ class Sheet implements InterfaceSheetWriter
             }
             $this->lastTouch['cell']['col_idx'] = ++$this->currentColIdx;
         }
-        $this->_touchEnd($this->currentRowIdx, $maxColIdx, 'row');
+        $this->_touchEnd($this->currentRowIdx, $this->offsetCol + $maxColIdx, 'row');
 
         return $this;
     }
@@ -3059,6 +3103,7 @@ class Sheet implements InterfaceSheetWriter
      * @param array|Style|null $rowStyle Style applied to each row
      *
      * @return $this
+     * @phpstan-param array<array-key, RowValues|null> $rowArray
      */
     public function writeArray(array $rowArray = [], $rowStyle = null): Sheet
     {
@@ -3072,6 +3117,7 @@ class Sheet implements InterfaceSheetWriter
      * @param array|null $rowStyle Style applied to each row
      *
      * @return $this
+     * @phpstan-param array<array-key, RowValues|null> $rowArray
      */
     public function writeRows(array $rowArray = [], ?array $rowStyle = null): Sheet
     {
@@ -3089,6 +3135,7 @@ class Sheet implements InterfaceSheetWriter
      * @param array|null $rowStyle Style applied to each row
      *
      * @return $this
+     * @phpstan-param iterable<array-key, RowValues|null> $rows
      */
     public function writeIterable(iterable $rows, ?array $rowStyle = null): Sheet
     {
@@ -3243,6 +3290,7 @@ class Sheet implements InterfaceSheetWriter
                 $cellAddress = ['row' => $row, 'col' => $col];
             }
             if (isset($cellAddress['row'], $cellAddress['col'])) {
+                self::checkBounds($cellAddress['row'], $cellAddress['col']);
                 $result = $cellAddress;
                 $result['rowIndex'] = $cellAddress['row'] - 1;
                 $result['colIndex'] = $cellAddress['col'] - 1;
@@ -3255,6 +3303,8 @@ class Sheet implements InterfaceSheetWriter
             if ($rowOnly && preg_match('/^(\d+)(:(\d+))?$/', $cellAddress, $m)) {
                 $result['rowNum1'] = (int)$m[1];
                 $result['rowNum2'] = !empty($m[3]) ? (int)$m[3] : $result['rowNum1'];
+                self::checkBounds($result['rowNum1'], 1);
+                self::checkBounds($result['rowNum2'], 1);
                 $result['rowIndex'] = $result['rowNum1'] - 1;
                 $result['height'] = $result['rowNum2'] - $result['rowNum1'] + 1;
             }
@@ -3366,6 +3416,9 @@ class Sheet implements InterfaceSheetWriter
                     $row = $cellAddress['row'];
                     $col = $cellAddress['col'];
                     $dimension = $cellAddress;
+                    self::checkBounds($row, $col);
+                    $dimension['rowIndex'] = $row - 1;
+                    $dimension['colIndex'] = $col - 1;
                 }
                 else {
                     $dimension = $this->_parseAddress($cellAddress);
@@ -3377,7 +3430,7 @@ class Sheet implements InterfaceSheetWriter
                 }
 
                 if ($row === null || $col === null) {
-                    ExceptionAddress::throwNew('Wrong cell address %s', print_r($cellAddress, 1));
+                    ExceptionAddress::throwNew('Wrong cell address %s', print_r($cellAddress, true));
                 }
                 if ($row <= $this->rowCountWritten /* $this->currentRowIdx */) {
                     ExceptionAddress::throwNew('Row number must be greater than written rows');
@@ -3454,6 +3507,8 @@ class Sheet implements InterfaceSheetWriter
      * $sheet->setValue('B5:C7', $value, $style);
      * $sheet->setValue(['col' => 2, 'row' => 5], $value, $style);
      * $sheet->setValue([2, 5], $value);
+     * @phpstan-param CellAddress $cellAddress
+     * @phpstan-param CellValue $value
      */
     public function setValue($cellAddress, $value, $style = null): Sheet
     {
@@ -3479,6 +3534,7 @@ class Sheet implements InterfaceSheetWriter
      *  $sheet->setFormula('B5:C7', $formula, $style);
      *  $sheet->setFormula(['col' => 2, 'row' => 5], '=R2C3+R3C4');
      *  $sheet->setFormula([2, 5], '=SUM(A4:A18)');
+     * @phpstan-param CellAddress $cellAddress
      */
     public function setFormula($cellAddress, $value, $style = null): Sheet
     {
@@ -3489,7 +3545,10 @@ class Sheet implements InterfaceSheetWriter
             $value = '=' . $value;
         }
 
-        $this->_setCellData($cellAddress, $value, $style, true);
+        if ($value !== null && !$this->excel->getWriter()->isFormulaDetectionEnabled()) {
+            $value = [$value, null];
+        }
+        $this->_setCellData($cellAddress, $value, $style, 1);
 
         return $this;
     }
@@ -3506,10 +3565,11 @@ class Sheet implements InterfaceSheetWriter
      * $sheet->cell('B5:C7')->applyBorder('thin');
      * $sheet->cell(['col' => 2, 'row' => 5])->applyUnlock();
      * $sheet->cell([2, 5])->applyColor($color);
+     * @phpstan-param CellAddress $cellAddress
      */
     public function cell($cellAddress): Sheet
     {
-        $dimension = $this->_setCellData($cellAddress, null, null, true);
+        $dimension = $this->_setCellData($cellAddress, null, null, 1);
         $this->currentRowIdx = $dimension['rowIndex'];
         $this->currentColIdx = $dimension['colIndex'];
         $this->_touchEnd($this->currentRowIdx, $this->currentColIdx, 'cell');

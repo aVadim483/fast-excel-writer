@@ -1,3 +1,12 @@
+## Unreleased
+
+* Reject out-of-bounds worksheet writes with ExceptionAddress, including rows that exceed the space remaining after an offset.
+* Limit the combined text of rich text runs to 32,767 characters for XML output and automatic widths.
+* Preserve unspecified font and fill properties in conditional formatting.
+* Add compression_level (0–9) and auto_detect_formula options. Existing defaults remain unchanged.
+* Fix offset header styles, numeric autofilter validation, associative cell addresses, Unix timestamp zero, scoped defined names and 15-digit numeric output.
+* Document cell, row and address types and check PHPStan level 5 against a baseline in CI.
+
 ## V.6.20.1
 
 * Recognize date masks with explicit locale codes and use the same Excel serial value for cell writing and automatic widths. Existing numeric serials, including fractional values, remain supported.

@@ -44,9 +44,6 @@ class Conditional
     protected string $operator;
 
     protected array $style = [
-        'font-color' => '#000000',
-        'fill-color' => '#ffffff',
-        'fill-pattern' => 'solid',
         'color-rgb' => [],
     ];
 

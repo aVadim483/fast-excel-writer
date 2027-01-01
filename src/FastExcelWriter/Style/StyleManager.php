@@ -252,7 +252,7 @@ class StyleManager
 
     /**
      * @param $border
-     * @return array|string[]|Style
+     * @return array
      */
     public static function borderOptions($border): array
     {
@@ -1134,7 +1134,7 @@ class StyleManager
 
     /**
      * @param array $cellStyle
-     * @param array|null $fullStyle
+     * @param array $fullStyle
      *
      * @return int
      */
@@ -1257,7 +1257,7 @@ class StyleManager
 
     /**
      * @param array $cellStyle
-     * @param array|null $fullStyle
+     * @param array $fullStyle
      *
      * @return int
      */
@@ -1310,7 +1310,7 @@ class StyleManager
 
     /**
      * @param array $cellStyle
-     * @param array|null $fullStyle
+     * @param array $fullStyle
      *
      * @return int
      */
@@ -1336,7 +1336,7 @@ class StyleManager
 
     /**
      * @param array $cellStyle
-     * @param array|null $fullStyle
+     * @param array $fullStyle
      *
      * @return int
      */
@@ -1432,20 +1432,24 @@ class StyleManager
 
     /**
      * @param array $style
-     * @param array|null $fullStyle
+     * @param array $fullStyle
      *
      * @return int
      */
     public function addDxfs(array $style, array &$fullStyle = []): int
     {
-        $fgColor = self::normalizeColor($style['font-color'] ?? '#000000');
-        $bgColor = self::normalizeColor($style['fill-color'] ?? '#ffffff');
-        $noFill = self::isNoneColor($style['fill-color'] ?? null) || ($style['fill-pattern'] ?? null) === 'none';
-        $dxfStyle = '<dxf>'
-            . '<font>' . self::colorXml($fgColor) . '</font>'
-            . ($noFill ? '<fill><patternFill patternType="none"/></fill>'
-                : '<fill><patternFill><bgColor rgb="' . $bgColor . '"/></patternFill></fill>')
-            . '</dxf>';
+        $dxfStyle = '<dxf>';
+        if (isset($style['font-color'])) {
+            $dxfStyle .= '<font>' . self::colorXml(self::normalizeColor($style['font-color'])) . '</font>';
+        }
+        if (self::isNoneColor($style['fill-color'] ?? null) || ($style['fill-pattern'] ?? null) === 'none') {
+            $dxfStyle .= '<fill><patternFill patternType="none"/></fill>';
+        }
+        elseif (isset($style['fill-color'])) {
+            $bgColor = self::normalizeColor($style['fill-color']);
+            $dxfStyle .= '<fill><patternFill><bgColor rgb="' . $bgColor . '"/></patternFill></fill>';
+        }
+        $dxfStyle .= '</dxf>';
 
         return $this->addElement('dxfs', $dxfStyle, $fullStyle);
     }

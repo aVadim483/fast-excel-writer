@@ -61,6 +61,25 @@ class Options implements \ArrayAccess, \IteratorAggregate
         return $this;
     }
 
+    /** Set the ZIP level, with zero storing entries uncompressed. */
+    public function compressionLevel(?int $level): Options
+    {
+        if ($level !== null && ($level < 0 || $level > 9)) {
+            throw new \InvalidArgumentException('Compression level must be between 0 and 9');
+        }
+        $this->options['compression_level'] = $level;
+
+        return $this;
+    }
+
+    /** Interpret leading equals signs and their escapes in ordinary strings. */
+    public function autoDetectFormula(bool $enabled = true): Options
+    {
+        $this->options['auto_detect_formula'] = $enabled;
+
+        return $this;
+    }
+
     /**
      * Set auto conversion for numbers
      *

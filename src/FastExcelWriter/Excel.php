@@ -141,7 +141,7 @@ class Excel implements InterfaceBookWriter
     /** @var int Monotonic counter for physical sheet index / xml file name; never reused, even after removeSheet() */
     protected int $lastSheetIndex = 0;
 
-    /** @var array Sheet[] */
+    /** @var array<array-key, Sheet> */
     protected array $sheets = [];
 
     protected array $themes = [];
@@ -151,6 +151,7 @@ class Excel implements InterfaceBookWriter
     protected array $bookViews = [];
 
     protected array $definedNames = [];
+    protected array $definedNameKeys = [];
 
     /** @var bool */
     protected bool $isRightToLeft = false;
@@ -178,7 +179,10 @@ class Excel implements InterfaceBookWriter
     /** @var callable|null */
     protected $autoWidthFormatter = null;
 
-    /** Callback receives value, format, format type and locale; null uses the built-in formatter. */
+    /**
+     * Return null to use the built-in formatter.
+     * @param (callable(mixed, string, string, string): ?string)|null $formatter
+     */
     public function setAutoWidthFormatter(?callable $formatter): Excel
     {
         $this->autoWidthFormatter = $formatter;
@@ -267,6 +271,8 @@ class Excel implements InterfaceBookWriter
             $writerOptions['temp_prefix'] = $options['temp_prefix'];
         }
         $writerOptions['auto_convert_number'] = !empty($options['auto_convert_number']);
+        $writerOptions['compression_level'] = $options['compression_level'] ?? null;
+        $writerOptions['auto_detect_formula'] = $options['auto_detect_formula'] ?? true;
         $writerOptions['shared_string'] = !empty($options['shared_string']);
         if (isset($options['auto_wrap_text'])) {
             $this->autoWrapText = (bool)$options['auto_wrap_text'];
@@ -410,7 +416,7 @@ class Excel implements InterfaceBookWriter
     /**
      * Create a new workbook
      *
-     * @param array|string|null $sheets Name of sheet or array of names
+     * @param array<array-key, string>|string|null $sheets Name of sheet or array of names
      * @param array|Options|null $options Options
      *
      * @return Excel
@@ -1386,7 +1392,7 @@ class Excel implements InterfaceBookWriter
      * Get range dimensions (top-left and bottom-right row/column numbers)
      *
      * @param array|string $range
-     * @param array|string $offset
+     * @param array|string|null $offset
      * @param bool|null $exception
      *
      * @return array|null
@@ -1441,7 +1447,7 @@ class Excel implements InterfaceBookWriter
             }
         }
         if ($exception && ($colNum1 === null || $colNum2 === null || $rowNum1 === null || $rowNum2 === null)) {
-            throw new Exception('Wrong range ' . print_r($range, true));
+            throw new ExceptionAddress('Wrong range ' . print_r($range, true));
         }
         if (!empty($offset)) {
             $rowOffset1 = $colOffset1 = $rowOffset2 = $colOffset2 = null;
@@ -1473,8 +1479,12 @@ class Excel implements InterfaceBookWriter
             $rowNum2 += $rowOffset2;
             $colNum2 += $colOffset2;
         }
-        if ($exception && ($colNum1 < 0 || $colNum2 < 0 || $rowNum1 < 0 || $rowNum2 < 0)) {
-            throw new Exception('Wrong range ' . print_r($range, true));
+        if ($colNum1 < 1 || $colNum2 < 1 || $rowNum1 < 1 || $rowNum2 < 1
+            || $colNum1 > self::MAX_COL || $colNum2 > self::MAX_COL || $rowNum1 > self::MAX_ROW || $rowNum2 > self::MAX_ROW) {
+            if ($exception) {
+                throw new ExceptionAddress('Wrong range ' . print_r($range, true));
+            }
+            return null;
         }
 
         if ($colNum1 > 0 && $colNum2 > 0 && $rowNum1 > 0 && $rowNum2 > 0) {
@@ -1786,12 +1796,13 @@ class Excel implements InterfaceBookWriter
      *
      * @param int|string|null $index - number or name of sheet
      *
-     * @return Sheet|null
+     * @return Sheet|null Null when no sheet exists and no index was requested.
+     * @throws Exception If the requested name or index does not exist.
      */
     public function sheet($index = null): ?Sheet
     {
         if (null === $index) {
-            return reset($this->sheets);
+            return reset($this->sheets) ?: null;
         }
 
         if (is_int($index)) {
@@ -1818,7 +1829,8 @@ class Excel implements InterfaceBookWriter
      *
      * @param int|string|null $index - number or name of sheet
      *
-     * @return Sheet|null
+     * @return Sheet|null Null when no sheet exists and no index was requested.
+     * @throws Exception If the requested name or index does not exist.
      */
     public function getSheet($index = null): ?Sheet
     {
@@ -1903,38 +1915,18 @@ class Excel implements InterfaceBookWriter
      */
     public function addDefinedName(string $name, string $range, ?array $attributes = []): Excel
     {
-        $attributes = array_replace(['name' => Writer::xmlSpecialChars($name)], $attributes);
-        if ($name === '_xlnm.Print_Area' && isset($attributes['localSheetId'])) {
-            // add print area
-            foreach ($this->definedNames as $key => $definedName) {
-                if ($definedName['_attr']['name'] === $name && isset($definedName['localSheetId']) && $definedName['localSheetId'] === $attributes['localSheetId']) {
-                    $this->definedNames[$key]['_value'] .= $range;
-                    return $this;
-                }
-            }
-            $this->definedNames[] = [
-                '_value' => $range,
-                '_attr' => $attributes,
-            ];
+        $attributes = array_replace(['name' => Writer::xmlSpecialChars($name)], $attributes ?? []);
+        // Excel names are case-insensitive within each workbook or worksheet scope.
+        $scope = isset($attributes['localSheetId']) ? (int)$attributes['localSheetId'] : null;
+        $id = $scope . ':' . mb_strtolower($name);
+        if (!isset($this->definedNameKeys[$id])) {
+            $this->definedNameKeys[$id] = $scope === null ? $name : $id;
         }
-        elseif ($name === '_xlnm.Print_Titles' && isset($attributes['localSheetId'])) {
-            // set print title
-            foreach ($this->definedNames as $key => $definedName) {
-                if ($definedName['_attr']['name'] === $name && isset($definedName['localSheetId']) && $definedName['localSheetId'] === $attributes['localSheetId']) {
-                    unset($this->definedNames[$key]);
-                }
-            }
-            $this->definedNames[] = [
-                '_value' => $range,
-                '_attr' => $attributes,
-            ];
+        $key = $this->definedNameKeys[$id];
+        if ($name === '_xlnm.Print_Area' && $scope !== null && isset($this->definedNames[$key])) {
+            $range = $this->definedNames[$key]['_value'] . ',' . $range;
         }
-        else {
-            $this->definedNames[$name] = [
-                '_value' => $range,
-                '_attr' => $attributes,
-            ];
-        }
+        $this->definedNames[$key] = ['_value' => $range, '_attr' => $attributes];
 
         return $this;
     }

@@ -61,6 +61,8 @@ class Writer
     /** @var \ZipArchive */
     protected \ZipArchive $zip;
 
+    protected ?int $compressionLevel = null;
+    protected bool $autoDetectFormula = true;
     protected bool $autoConvertNumber = false;
     protected bool $sharedString = false;
 
@@ -106,6 +108,12 @@ class Writer
         if (!empty($options['buffer_limit'])) {
             $this->setBufferLimit($options['buffer_limit']);
         }
+        $level = $options['compression_level'] ?? null;
+        if ($level !== null && (!is_int($level) || $level < 0 || $level > 9)) {
+            throw new \InvalidArgumentException('Compression level must be between 0 and 9');
+        }
+        $this->compressionLevel = $level;
+        $this->autoDetectFormula = (bool)($options['auto_detect_formula'] ?? true);
         $this->autoConvertNumber = !empty($options['auto_convert_number']);
         $this->sharedString = !empty($options['shared_string']);
 
@@ -250,6 +258,11 @@ class Writer
     public function setSharedString(bool $option = true)
     {
         $this->sharedString = $option;
+    }
+
+    public function isFormulaDetectionEnabled(): bool
+    {
+        return $this->autoDetectFormula;
     }
 
     /** Use the same numeric coercion for display measurement and XML writing. */
@@ -512,6 +525,14 @@ class Writer
         $this->writeEntriesToZip('xl/worksheets/_rels/', $samples);
         $this->writeEntriesToZip('xl/', $samples);
         $this->writeEntriesToZip('', $samples);
+        if ($this->compressionLevel !== null) {
+            $method = $this->compressionLevel === 0 ? \ZipArchive::CM_STORE : \ZipArchive::CM_DEFLATE;
+            for ($i = 0; $i < $this->zip->numFiles; ++$i) {
+                if (!$this->zip->setCompressionIndex($i, $method, $this->compressionLevel)) {
+                    ExceptionFile::throwNew('Unable to set ZIP compression for entry %d', $i);
+                }
+            }
+        }
             $completed = true;
         }
         finally {
@@ -1198,7 +1219,7 @@ class Writer
      */
     public static function floatStr($value): string
     {
-        return str_replace(',', '.', (float)$value);
+        return str_replace(',', '.', sprintf('%.15G', (float)$value));
     }
 
     /**
@@ -1504,7 +1525,7 @@ class Writer
                 $file->write('<c ' . $attr . $resultType . '>' . '<f>' . $formula . '</f>' . '<v>' . $resultValue . '</v>' . '</c>');
             }
         }
-        elseif ($value && is_string($value) && $value[0] === '=') {
+        elseif ($value && is_string($value) && $value[0] === '=' && $this->autoDetectFormula) {
             // formula
             $value = $this->_convertFormula($value, [$rowNumber, $colNumber]);
             $file->write('<c ' . $attr . '><f>' . self::xmlSpecialChars($value) . '</f></c>');
@@ -1602,7 +1623,7 @@ class Writer
                     $file->write('<c ' . $attr . ' t="n"><v>' . (is_float($value) ? self::floatStr($value) : $value) . '</v></c>');//int,float,currency
                 }
                 else {
-                    if (strpos($value, '\=') === 0 || strpos($value, '\\\\=') === 0) {
+                    if ($value[0] === '\\' && $this->autoDetectFormula && (strpos($value, '\=') === 0 || strpos($value, '\\\\=') === 0)) {
                         $value = substr($value, 1);
                     }
                     $valueStr = self::xmlEscapedString($value);
@@ -2202,10 +2223,10 @@ class Writer
             $time = strtotime($dateInput);
         }
         else {
-            $time = 0;
+            return false;
         }
 
-        if ($time && preg_match('/(\d{4})-(\d{2})-(\d{2})\s(\d+):(\d{2}):(\d{2})/', date('Y-m-d H:i:s', $time), $matches)) {
+        if ($time !== false && preg_match('/(\d{4})-(\d{2})-(\d{2})\s(\d+):(\d{2}):(\d{2})/', date('Y-m-d H:i:s', $time), $matches)) {
             [$junk, $year, $month, $day, $hour, $min, $sec] = $matches;
             $seconds = $sec / 86400 + $min / 1440 + $hour / 24;
         }

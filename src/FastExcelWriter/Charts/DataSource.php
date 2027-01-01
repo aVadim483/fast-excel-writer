@@ -62,7 +62,7 @@ class DataSource
      * DataSeriesValues::DATA_TYPE_STRING - Normally used for axis point values
      * DataSeriesValues::DATA_TYPE_NUMBER - Normally used for chart data values
      *
-     * @param string|null $dataType Datatype of this data series
+     * @param string $dataType Datatype of this data series
      */
     public function setDataType(string $dataType)
     {

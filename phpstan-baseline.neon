@@ -1,0 +1,415 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: src/FastExcelWriter/Charts/Axis.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\Charts\\Axis\:\:\$orientation is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/FastExcelWriter/Charts/Axis.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Charts/Chart.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Charts\\Chart\:\:make\(\) should return \$this\(avadim\\FastExcelWriter\\Charts\\Chart\) but returns static\(avadim\\FastExcelWriter\\Charts\\Chart\)\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/Charts/Chart.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\Charts\\Chart\:\:\$_seriesIndex is unused\.$#'
+			identifier: property.unused
+			count: 1
+			path: src/FastExcelWriter/Charts/Chart.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\Charts\\Chart\:\:\$sheet is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/FastExcelWriter/Charts/Chart.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\Charts\\Chart\:\:\$yAxis2 is unused\.$#'
+			identifier: property.unused
+			count: 1
+			path: src/FastExcelWriter/Charts/Chart.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: src/FastExcelWriter/Charts/Chart.php
+
+		-
+			message: '#^Class avadim\\FastExcelWriter\\Charts\\DataSeriesLabels constructor invoked with 3 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 2
+			path: src/FastExcelWriter/Charts/DataSeries.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Charts\\DataSeries\:\:getCategoryAxisLabelsByIndex\(\) should return avadim\\FastExcelWriter\\Charts\\DataSeriesLabels\|null but returns avadim\\FastExcelWriter\\Charts\\DataSeriesValues\.$#'
+			identifier: return.type
+			count: 2
+			path: src/FastExcelWriter/Charts/DataSeries.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and int\|string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/FastExcelWriter/Charts/DataSeries.php
+
+		-
+			message: '#^Call to function is_bool\(\) with bool will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/FastExcelWriter/Charts/Legend.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Charts/PlotArea.php
+
+		-
+			message: '#^Access to an undefined property avadim\\FastExcelWriter\\Charts\\Properties\:\:\$shadowProperties\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/FastExcelWriter/Charts/Properties.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\Conditional\\Conditional\:\:\$dxfId \(string\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/FastExcelWriter/Conditional/Conditional.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\DataValidation\\DataValidation\:\:\$showDropDown \(string\|null\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/FastExcelWriter/DataValidation/DataValidation.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: src/FastExcelWriter/Excel.php
+
+		-
+			message: '#^Parameter \#1 \$colLetter of static method avadim\\FastExcelWriter\\Excel\:\:colNumber\(\) expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/FastExcelWriter/Excel.php
+
+		-
+			message: '#^Parameter \#1 \$colNumber of static method avadim\\FastExcelWriter\\Excel\:\:colLetter\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/FastExcelWriter/Excel.php
+
+		-
+			message: '#^Parameter \#1 \$key of method avadim\\FastExcelWriter\\Excel\:\:getMetadata\(\) expects null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/FastExcelWriter/Excel.php
+
+		-
+			message: '#^Variable \$http_response_header in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: src/FastExcelWriter/Excel.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/FastExcelWriter/RichText/RichText.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setBold\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setColor\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setFont\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setItalic\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setSize\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setStrike\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\RichText\\RichTextFragment\:\:setUnderline\(\) should return \$this\(avadim\\FastExcelWriter\\RichText\\RichTextFragment\) but returns avadim\\FastExcelWriter\\RichText\\RichTextFragment\.$#'
+			identifier: return.type
+			count: 1
+			path: src/FastExcelWriter/RichText/RichTextFragment.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Comparison operation "\<\=" between \*NEVER\* and int results in an error\.$#'
+			identifier: smallerOrEqual.invalid
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Comparison operation "\>" between \*NEVER\* and 1 results in an error\.$#'
+			identifier: greater.invalid
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Instanceof between avadim\\FastExcelWriter\\Writer\\PreparedDateTime and avadim\\FastExcelWriter\\Writer\\PreparedDateTime will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Sheet\:\:_columnWidth\(\) should return avadim\\FastExcelWriter\\Writer\\PreparedDateTime\|null but empty return statement found\.$#'
+			identifier: return.empty
+			count: 3
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Sheet\:\:addCellStyle\(\) invoked with 3 parameters, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Parameter \#1 \$rowNum of method avadim\\FastExcelWriter\\Sheet\:\:_setRowOptions\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Parameter \#1 \$rowNum of method avadim\\FastExcelWriter\\Sheet\:\:setRowOutlineLevel\(\) expects array\|int\|string, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Parameter \#1 \$rowNum of method avadim\\FastExcelWriter\\Sheet\:\:setRowVisible\(\) expects array\|int, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/FastExcelWriter/Sheet.php
+
+		-
+			message: '#^Offset 2 on array\{non\-empty\-string, non\-empty\-string, string, ''''\|''E''\|''e'', ''''\|''\+''\|''\-'', ''''\|numeric\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/FastExcelWriter/Style/DisplayFormatter.php
+
+		-
+			message: '#^Offset 3 on array\{non\-empty\-string, non\-empty\-string, string, ''''\|''E''\|''e'', ''''\|''\+''\|''\-'', ''''\|numeric\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/FastExcelWriter/Style/DisplayFormatter.php
+
+		-
+			message: '#^Offset 4 on array\{non\-empty\-string, non\-empty\-string, string, ''''\|''E''\|''e'', ''''\|''\+''\|''\-'', ''''\|numeric\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/FastExcelWriter/Style/DisplayFormatter.php
+
+		-
+			message: '#^Offset 5 on array\{non\-empty\-string, non\-empty\-string, string, ''''\|''E''\|''e'', ''''\|''\+''\|''\-'', ''''\|numeric\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/FastExcelWriter/Style/DisplayFormatter.php
+
+		-
+			message: '#^Offset 6 on array\{non\-empty\-string, non\-empty\-string, string, ''''\|''E''\|''e'', ''''\|''\+''\|''\-'', ''''\|numeric\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/FastExcelWriter/Style/DisplayFormatter.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Style\\Style\:\:_setStyleOptions\(\) invoked with 3 parameters, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/FastExcelWriter/Style/Style.php
+
+		-
+			message: '#^Call to function is_string\(\) with array will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/FastExcelWriter/Style/StyleManager.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Style/StyleManager.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Style\\StyleManager\:\:_getFamilyFont\(\) should return array\<null\> but returns array\<int, mixed\>\.$#'
+			identifier: return.type
+			count: 2
+			path: src/FastExcelWriter/Style/StyleManager.php
+
+		-
+			message: '#^Method avadim\\FastExcelWriter\\Style\\StyleManager\:\:determineNumberFormatType\(\) never assigns null to &\$dateWithLocale so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: src/FastExcelWriter/Style/StyleManager.php
+
+		-
+			message: '#^Parameter \#1 \$styleName of static method avadim\\FastExcelWriter\\Style\\StyleManager\:\:_borderStyleName\(\) expects string, int\<min, \-1\>\|int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 4
+			path: src/FastExcelWriter/Style/StyleManager.php
+
+		-
+			message: '#^Class avadim\\FastExcelWriter\\Charts\\Title referenced with incorrect case\: avadim\\FastExcelWriter\\Charts\\title\.$#'
+			identifier: class.nameCase
+			count: 2
+			path: src/FastExcelWriter/Writer/ChartWriter.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Writer/ChartWriter.php
+
+		-
+			message: '#^Parameter \#1 \$text of method avadim\\FastExcelWriter\\Writer\\FileWriter\:\:writeRawData\(\) expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/FastExcelWriter/Writer/ChartWriter.php
+
+		-
+			message: '#^Parameter &\$plotGroupingType by\-ref type of method avadim\\FastExcelWriter\\Writer\\ChartWriter\:\:writePlotGroup\(\) expects string, string\|null given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/FastExcelWriter/Writer/ChartWriter.php
+
+		-
+			message: '#^Call to an undefined method ZipArchive\:\:replaceFile\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Parameter \#2 \$content of method avadim\\FastExcelWriter\\Writer\\FileWriter\:\:writeElement\(\) expects string\|null, float\|int given\.$#'
+			identifier: argument.type
+			count: 4
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Property avadim\\FastExcelWriter\\Writer\\Writer\:\:\$excel \(avadim\\FastExcelWriter\\Excel\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 2
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\{differentFirst\: bool, differentOddEven\: bool, oddHeader\: string, oddFooter\: string\} and array\{\} will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string&numeric\-string and 0 will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 3
+			path: src/FastExcelWriter/Writer/Writer.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''MEDIA'' \(''MEDIA'', ''MEDIA''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/it/settings.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''ERFEIL'' \(''ERFEIL'', ''ERFEIL''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/no/settings.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''ANA_PARA_ÖDEMESİ'' \(''ANA_PARA_ÖDEMESİ'', ''ANA_PARA_ÖDEMESİ''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/tr/settings.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''ANBD'' \(''ANBD'', ''ANBD''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/tr/settings.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''AİÇVERİMORANI'' \(''AİÇVERİMORANI'', ''AİÇVERİMORANI''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/tr/settings.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''BUL'' \(''BUL'', ''BUL''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/tr/settings.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''BULB'' \(''BULB'', ''BULB''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: src/FastExcelWriter/locale/tr/settings.php
